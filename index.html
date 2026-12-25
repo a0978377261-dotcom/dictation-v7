@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>多語旅遊聽寫與〔區域A〕抽考引擎 v7.3</title>
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --success: #059669;
+      --success-bg: #ecfdf5;
+      --warn: #d97706;
+      --warn-bg: #fffbeb;
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+      --border: #e5e7eb;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      padding: 16px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .container { max-width: 580px; margin: 0 auto 56px auto; }
+    header { margin-bottom: 12px; }
+    header h1 { font-size: 1.25rem; margin: 0 0 4px 0; }
+    header p { font-size: 0.84rem; color: var(--muted); margin: 0; }
+    .lang-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .lang-tab {
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 8px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--text);
+      cursor: pointer;
+    }
+    .lang-tab.active {
+      border-color: var(--primary);
+      background: #eff6ff;
+      color: var(--primary);
+    }
+    .stats-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .stat-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 8px;
+      text-align: center;
+    }
+    .stat-box .label { font-size: 0.72rem; color: var(--muted); display: block; }
+    .stat-box .value { font-size: 1.04rem; font-weight: 700; color: var(--primary); }
+    .stat-box .sub { font-size: 0.68rem; color: var(--muted); display: block; margin-top: 2px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 12px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    }
+    .badge {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: #eff6ff;
+      color: var(--primary);
+      margin-bottom: 8px;
+    }
+    .badge.quiz { background: var(--warn-bg); color: var(--warn); }
+    .prompt-text { font-size: 1.15rem; font-weight: 700; margin: 6px 0; }
+    .sub-text { font-size: 0.9rem; color: var(--muted); margin: 4px 0 12px 0; }
+    .answer-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin: 8px 0 12px 0;
+      font-size: 0.9rem;
+    }
+    .answer-box .row { margin: 3px 0; }
+    .answer-box .user-ans { color: var(--danger); font-weight: 600; }
+    .answer-box .user-ans.ok { color: var(--success); }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+    button {
+      border: 1px solid transparent;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.05s ease;
+    }
+    button:active { transform: scale(0.98); }
+    .btn-primary { background: var(--primary); color: #fff; flex: 1; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-secondary { background: #f3f4f6; color: var(--text); border-color: var(--border); }
+    .btn-secondary:hover { background: #e5e7eb; }
+    .btn-ghost {
+      background: transparent;
+      color: var(--muted);
+      border-color: var(--border);
+      font-size: 0.85rem;
+      padding: 8px 12px;
+    }
+    .btn-danger {
+      background: var(--danger-bg);
+      color: var(--danger);
+      border-color: #fecaca;
+      font-size: 0.82rem;
+      padding: 6px 10px;
+    }
+    input[type="text"] {
+      width: 100%;
+      padding: 12px 14px;
+      font-size: 1.05rem;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      outline: none;
+      margin-bottom: 10px;
+    }
+    input[type="text"]:focus { border-color: var(--primary); }
+    .feedback {
+      border-radius: 10px;
+      padding: 12px;
+      margin-top: 12px;
+      font-size: 0.92rem;
+    }
+    .feedback.ok { background: var(--success-bg); color: #065f46; border: 1px solid #a7f3d0; }
+    .feedback.fail { background: var(--danger-bg); color: #991b1b; border: 1px solid #fecaca; }
+    .tokens { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .token-chip {
+      font-size: 0.8rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #fff;
+      border: 1px solid var(--border);
+      color: var(--text);
+      cursor: pointer;
+    }
+    .token-chip.added { background: var(--warn-bg); border-color: #fcd34d; color: #92400e; }
+    .token-chip.matched { background: var(--success-bg); border-color: #6ee7b7; color: #065f46; }
+    .level-strip {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+      margin: 10px 0 4px 0;
+    }
+    .level-pip {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 4px;
+      text-align: center;
+      font-size: 0.74rem;
+      background: #f9fafb;
+    }
+    .level-pip.mastered {
+      background: var(--success-bg);
+      border-color: #6ee7b7;
+      color: #065f46;
+      font-weight: 700;
+    }
+    .level-pip.current {
+      border-color: var(--primary);
+      background: #eff6ff;
+      color: var(--primary);
+      font-weight: 700;
+    }
+    .pool-list { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+    .pool-item {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.88rem;
+    }
+    .pool-item .meta { font-size: 0.76rem; color: var(--muted); }
+    .balls { letter-spacing: 1px; color: var(--primary); font-weight: 700; white-space: nowrap; }
+    .section-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 0 0 8px 0;
+      font-size: 0.98rem;
+      font-weight: 700;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .section-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .btn-mini {
+      background: #f3f4f6;
+      color: var(--text);
+      border: 1px solid var(--border);
+      font-size: 0.78rem;
+      padding: 5px 9px;
+      border-radius: 8px;
+      font-weight: 600;
+    }
+    .btn-mini.active { background: #eff6ff; color: var(--primary); border-color: #bfdbfe; }
+    .spoiler {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 6px;
+      background: #e5e7eb;
+      color: transparent;
+      user-select: none;
+      cursor: pointer;
+    }
+    .spoiler.revealed { background: #eff6ff; color: var(--text); user-select: auto; }
+    .source-line { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+    .source-spoiler {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: #e5e7eb;
+      color: transparent;
+      user-select: none;
+      cursor: pointer;
+    }
+    .source-spoiler.revealed { background: #eff6ff; color: var(--text); user-select: auto; }
+    .empty-msg { font-size: 0.85rem; color: var(--muted); text-align: center; padding: 12px 0; }
+    .note-box {
+      font-size: 0.8rem;
+      color: var(--muted);
+      background: #f9fafb;
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>多語旅遊聽寫與〔區域A〕v7.3</h1>
+      <p>修正題號同步・固定單純小考觸發率・預習遮罩開關・答錯顯示你的答案對照</p>
+    </header>
+
+    <div class="lang-tabs">
+      <button class="lang-tab active" data-lang="ja" type="button">🇯🇵 日語</button>
+      <button class="lang-tab" data-lang="es" type="button">🇪🇸 西班牙語</button>
+      <button class="lang-tab" data-lang="en" type="button">🇺🇸 英語（小五）</button>
+    </div>
+
+    <div class="stats-bar">
+      <div class="stat-box">
+        <span class="label">目前關卡</span>
+        <span class="value" id="stat-stage">第 1 關</span>
+        <span class="sub" id="stat-streak">連對 0/5</span>
+      </div>
+      <div class="stat-box">
+        <span class="label">區域A / 機率</span>
+        <span class="value" id="stat-zone-a">0</span>
+        <span class="sub" id="stat-quiz-prob">0%</span>
+      </div>
+      <div class="stat-box">
+        <span class="label">小考佔比</span>
+        <span class="value" id="stat-ratio">0%</span>
+        <span class="sub" id="stat-counts">合計 0/0</span>
+      </div>
+    </div>
+
+    <div class="card" id="main-stage"></div>
+
+    <div class="card">
+      <div class="section-title">
+        <span>〔區域A〕生字權重池</span>
+        <div class="section-actions">
+          <button class="btn-mini active" id="btn-toggle-spoiler" type="button">防劇透：開</button>
+          <button class="btn-mini" id="btn-toggle-pool" type="button">收合清單</button>
+          <button class="btn-danger" id="btn-reset" type="button">重置本語種</button>
+        </div>
+      </div>
+      <div class="pool-list" id="zone-a-list"></div>
+      <div class="note-box">
+        <strong>規則說明：</strong>破關後〔區域A〕生字<strong>保留帶入下一關</strong>持續複習；小考觸發率只由「區域A生字數」決定，不做統計收斂調整；抽考權重依剩餘球數（6球=120 … 2球=28、1球=15）計算。
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const CORPORA = {
+      ja: {
+        label: "日語",
+        langCode: "ja-JP",
+        showReadingHelper: true,
+        stages: [
+          {
+            stage_id: "ja_s1",
+            title: "關卡 1：交通與問路",
+            items: [
+              { id: "ja_1", category: "交通移動", text: "切符を二枚ください。", reading: "きっぷをにまいください。", translation: "請給我兩張車票。", tokens: [["切符", "きっぷ", "車票"], ["二枚", "にまい", "兩張"], ["ください", "ください", "請給我"]] },
+              { id: "ja_2", category: "問路求助", text: "駅はどこですか。", reading: "えきはどこですか。", translation: "請問車站在哪裡？", tokens: [["駅", "えき", "車站"], ["どこ", "どこ", "哪裡"]] },
+              { id: "ja_3", category: "飯店住宿", text: "荷物を預かってもらえますか。", reading: "にもつをあずかってもらえますか。", translation: "請問可以幫我寄放行李嗎？", tokens: [["荷物", "にもつ", "行李"], ["預かる", "あずかる", "寄放"]] },
+              { id: "ja_4", category: "餐廳點餐", text: "お水をもらえますか。", reading: "おみずをもらえますか。", translation: "請問可以給我水嗎？", tokens: [["お水", "おみず", "水"], ["もらう", "もらう", "得到、請人給"]] },
+              { id: "ja_5", category: "購物結帳", text: "カードは使えますか。", reading: "かーどはつかえますか。", translation: "請問可以使用刷卡嗎？", tokens: [["カード", "かーど", "卡片"], ["使う", "つかう", "使用"]] }
+            ]
+          },
+          {
+            stage_id: "ja_s2",
+            title: "關卡 2：時間與預約",
+            items: [
+              { id: "ja_6", category: "時間確認", text: "今何時ですか。", reading: "いまなんじですか。", translation: "現在幾點？", tokens: [["今", "いま", "現在"], ["何時", "なんじ", "幾點"]] },
+              { id: "ja_7", category: "搭車提醒", text: "次の電車は何分ですか。", reading: "つぎのでんしゃはなんぷんですか。", translation: "下一班電車是幾分？", tokens: [["次", "つぎ", "下一班"], ["電車", "でんしゃ", "電車"]] },
+              { id: "ja_8", category: "餐廳訂位", text: "二人で予約しています。", reading: "ふたりでよやくしています。", translation: "我們兩位有預約。", tokens: [["二人", "ふたり", "兩人"], ["予約", "よやく", "預約"]] },
+              { id: "ja_9", category: "天氣詢問", text: "明日は晴れますか。", reading: "あしたははれますか。", translation: "明天會放晴嗎？", tokens: [["明日", "あした", "明天"], ["晴れる", "はれる", "放晴"]] },
+              { id: "ja_10", category: "道謝告別", text: "今日はありがとうございました。", reading: "きょうはありがとうございました。", translation: "今天非常感謝。", tokens: [["今日", "きょう", "今天"], ["ありがとう", "ありがとう", "謝謝"]] }
+            ]
+          }
+        ]
+      },
+      es: {
+        label: "西班牙語",
+        langCode: "es-ES",
+        showReadingHelper: false,
+        stages: [
+          {
+            stage_id: "es_s1",
+            title: "關卡 1：旅途寒暄與問路",
+            items: [
+              { id: "es_1", category: "問候", text: "Hola, busco la estación.", reading: "hola busco la estacion", translation: "你好，我在找車站。", tokens: [["Hola", "hola", "你好"], ["estación", "estacion", "車站"]] },
+              { id: "es_2", category: "點餐", text: "Quiero un café con leche.", reading: "quiero un cafe con leche", translation: "我想要一杯拿鐵咖啡。", tokens: [["café", "cafe", "咖啡"], ["leche", "leche", "牛奶"]] },
+              { id: "es_3", category: "價格", text: "Cuánto cuesta este boleto?", reading: "cuanto cuesta este boleto", translation: "這張票多少錢？", tokens: [["cuánto", "cuanto", "多少"], ["boleto", "boleto", "車票"]] },
+              { id: "es_4", category: "求助", text: "Puede ayudarme, por favor?", reading: "puede ayudarme por favor", translation: "請問可以幫我嗎？", tokens: [["ayudarme", "ayudarme", "幫我"], ["por favor", "por favor", "請"]] },
+              { id: "es_5", category: "位置", text: "El baño está a la derecha.", reading: "el bano esta a la derecha", translation: "洗手間在右邊。", tokens: [["baño", "bano", "洗手間"], ["derecha", "derecha", "右邊"]] }
+            ]
+          },
+          {
+            stage_id: "es_s2",
+            title: "關卡 2：住宿與時間",
+            items: [
+              { id: "es_6", category: "飯店", text: "Tengo una reserva a mi nombre.", reading: "tengo una reserva a mi nombre", translation: "我有以我的名字預約。", tokens: [["reserva", "reserva", "預約"], ["nombre", "nombre", "名字"]] },
+              { id: "es_7", category: "時間", text: "A qué hora sale el tren?", reading: "a que hora sale el tren", translation: "火車幾點發車？", tokens: [["hora", "hora", "時間"], ["tren", "tren", "火車"]] },
+              { id: "es_8", category: "購物", text: "Aceptan tarjeta de crédito?", reading: "aceptan tarjeta de credito", translation: "請問收信用卡嗎？", tokens: [["tarjeta", "tarjeta", "卡片"], ["crédito", "credito", "信用卡"]] },
+              { id: "es_9", category: "飲水", text: "Me trae un vaso de agua?", reading: "me trae un vaso de agua", translation: "可以給我一杯水嗎？", tokens: [["vaso", "vaso", "杯子"], ["agua", "agua", "水"]] },
+              { id: "es_10", category: "道謝", text: "Muchas gracias por su ayuda.", reading: "muchas gracias por su ayuda", translation: "非常感謝你的幫忙。", tokens: [["gracias", "gracias", "謝謝"], ["ayuda", "ayuda", "幫忙"]] }
+            ]
+          }
+        ]
+      },
+      en: {
+        label: "英語（小五）",
+        langCode: "en-US",
+        showReadingHelper: false,
+        stages: [
+          {
+            stage_id: "en_s1",
+            title: "關卡 1：校園與日常（小五）",
+            items: [
+              { id: "en_1", category: "興趣", text: "My brother plays soccer after school.", reading: "my brother plays soccer after school", translation: "我哥哥放學後踢足球。", tokens: [["brother", "brother", "哥哥/弟弟"], ["soccer", "soccer", "足球"]] },
+              { id: "en_2", category: "時間", text: "We have a science test on Friday.", reading: "we have a science test on friday", translation: "我們星期五有自然考試。", tokens: [["science", "science", "自然/科學"], ["Friday", "friday", "星期五"]] },
+              { id: "en_3", category: "地點", text: "The library is next to the music room.", reading: "the library is next to the music room", translation: "圖書館在音樂教室旁邊。", tokens: [["library", "library", "圖書館"], ["music room", "music room", "音樂教室"]] },
+              { id: "en_4", category: "交通", text: "She usually rides her bike to school.", reading: "she usually rides her bike to school", translation: "她通常騎腳踏車上學。", tokens: [["usually", "usually", "通常"], ["bike", "bike", "腳踏車"]] },
+              { id: "en_5", category: "食物", text: "Would you like some fruit for snack?", reading: "would you like some fruit for snack", translation: "你想吃點水果當點心嗎？", tokens: [["fruit", "fruit", "水果"], ["snack", "snack", "點心"]] }
+            ]
+          },
+          {
+            stage_id: "en_s2",
+            title: "關卡 2：旅遊與天氣（小五）",
+            items: [
+              { id: "en_6", category: "天氣", text: "It is windy and cool in the mountains.", reading: "it is windy and cool in the mountains", translation: "山裡有風而且很涼爽。", tokens: [["windy", "windy", "起風的"], ["mountains", "mountains", "山區"]] },
+              { id: "en_7", category: "問路", text: "Excuse me, where is the bus stop?", reading: "excuse me where is the bus stop", translation: "不好意思，公車站在哪裡？", tokens: [["excuse me", "excuse me", "不好意思"], ["bus stop", "bus stop", "公車站"]] },
+              { id: "en_8", category: "過去式", text: "We visited the museum yesterday.", reading: "we visited the museum yesterday", translation: "我們昨天參觀了博物館。", tokens: [["visited", "visited", "參觀"], ["museum", "museum", "博物館"]] },
+              { id: "en_9", category: "購物", text: "This map is helpful for our trip.", reading: "this map is helpful for our trip", translation: "這張地圖對我們的旅程很有幫助。", tokens: [["helpful", "helpful", "有幫助的"], ["trip", "trip", "旅程"]] },
+              { id: "en_10", category: "計畫", text: "I want to take photos of the sunset.", reading: "i want to take photos of the sunset", translation: "我想拍日落的照片。", tokens: [["photos", "photos", "照片"], ["sunset", "sunset", "日落"]] }
+            ]
+          }
+        ]
+      }
+    };
+
+    const CONFIG = {
+      initial_balls: 6,
+      ball_base_weights: { 6: 120, 5: 90, 4: 65, 3: 45, 2: 28, 1: 15 },
+      base_quiz_prob: 0.5,
+      quiz_prob_step: 0.08,
+      max_quiz_prob: 0.85,
+      mastery_target_per_item: 3,
+      consecutive_pass_target: 5
+    };
+
+    const STORAGE_KEY = "multi_lang_dictation_v7_3";
+
+    function normalizeText(text, lang) {
+      let s = (text || "").normalize("NFKC").toLowerCase().trim();
+      for (const p of ["。", "！", "!", "？", "?", "、", ".", ",", " ", "　", "¿", "¡"]) {
+        s = s.split(p).join("");
+      }
+      if (lang === "ja") {
+        let out = "";
+        for (const ch of s) {
+          const code = ch.charCodeAt(0);
+          out += (code >= 0x30A1 && code <= 0x30F6) ? String.fromCharCode(code - 0x60) : ch;
+        }
+        return out;
+      }
+      if (lang === "es") {
+        s = s.replace(/á/g, "a").replace(/é/g, "e").replace(/í/g, "i").replace(/ó/g, "o").replace(/ú/g, "u").replace(/ñ/g, "n");
+      }
+      return s;
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function weightedPick(items, weights) {
+      const total = weights.reduce((a, b) => a + Math.max(0, b), 0);
+      if (total <= 0) return items[Math.floor(Math.random() * items.length)];
+      let r = Math.random() * total;
+      for (let i = 0; i < items.length; i++) {
+        r -= Math.max(0, weights[i]);
+        if (r <= 0) return items[i];
+      }
+      return items[items.length - 1];
+    }
+
+    class LangEngine {
+      constructor(lang, corpus) {
+        this.lang = lang;
+        this.corpus = corpus;
+        this.resetState(false);
+        this.load();
+      }
+
+      resetState(persist = true) {
+        this.stage_index = 0;
+        this.item_pos = 0;
+        this.consecutive_correct = 0;
+        this.item_correct_counts = {};
+        this.seen_item_ids = [];
+        this.zone_a = {};
+        this.quiz_trigger_checks = 0;
+        this.quiz_triggered_count = 0;
+        this.last_quizzed_id = null;
+        if (persist) this.save();
+      }
+
+      save() {
+        try {
+          const all = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+          all[this.lang] = {
+            stage_index: this.stage_index,
+            item_pos: this.item_pos,
+            consecutive_correct: this.consecutive_correct,
+            item_correct_counts: this.item_correct_counts,
+            seen_item_ids: this.seen_item_ids,
+            zone_a: this.zone_a,
+            quiz_trigger_checks: this.quiz_trigger_checks,
+            quiz_triggered_count: this.quiz_triggered_count,
+            last_quizzed_id: this.last_quizzed_id
+          };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(all));
+        } catch (e) {}
+      }
+
+      load() {
+        try {
+          const all = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+          const d = all[this.lang];
+          if (!d) return;
+          this.stage_index = d.stage_index || 0;
+          this.item_pos = d.item_pos || 0;
+          this.consecutive_correct = d.consecutive_correct || 0;
+          this.item_correct_counts = d.item_correct_counts || {};
+          this.seen_item_ids = Array.isArray(d.seen_item_ids) ? d.seen_item_ids : [];
+          this.zone_a = d.zone_a || {};
+          this.quiz_trigger_checks = d.quiz_trigger_checks || 0;
+          this.quiz_triggered_count = d.quiz_triggered_count || 0;
+          this.last_quizzed_id = d.last_quizzed_id || null;
+        } catch (e) {}
+      }
+
+      getCurrentStage() {
+        return this.corpus.stages[this.stage_index % this.corpus.stages.length];
+      }
+
+      getCurrentItem() {
+        const stage = this.getCurrentStage();
+        return stage.items[this.item_pos % stage.items.length];
+      }
+
+      advanceItemPointer() {
+        const stage = this.getCurrentStage();
+        this.item_pos = (this.item_pos + 1) % stage.items.length;
+        this.save();
+      }
+
+      isFirstTimeSeeing(itemId) {
+        return !this.seen_item_ids.includes(itemId);
+      }
+
+      markItemSeen(itemId) {
+        if (!this.seen_item_ids.includes(itemId)) {
+          this.seen_item_ids.push(itemId);
+          this.save();
+        }
+      }
+
+      isStageCleared() {
+        const stage = this.getCurrentStage();
+        if (this.consecutive_correct >= CONFIG.consecutive_pass_target) return true;
+        return stage.items.every((it) => (this.item_correct_counts[it.id] || 0) >= CONFIG.mastery_target_per_item);
+      }
+
+      advanceStageIfCleared() {
+        if (!this.isStageCleared()) return false;
+        this.stage_index = (this.stage_index + 1) % this.corpus.stages.length;
+        this.item_pos = 0;
+        this.consecutive_correct = 0;
+        this.item_correct_counts = {};
+        // 刻意保留 zone_a，帶入下一關持續複習
+        this.save();
+        return true;
+      }
+
+      addToZoneA(surface, reading, meaning, sourceText) {
+        const wordId = `${surface}_${reading}`;
+        if (this.zone_a[wordId]) {
+          this.zone_a[wordId].balls = CONFIG.initial_balls;
+          this.zone_a[wordId].rounds_in_pool = 0;
+          this.zone_a[wordId].source_sentence = sourceText;
+        } else {
+          this.zone_a[wordId] = {
+            word_id: wordId, surface, reading, meaning, source_sentence: sourceText,
+            balls: CONFIG.initial_balls, rounds_in_pool: 0
+          };
+        }
+        this.save();
+      }
+
+      evaluateMain(item, userInput, forceSkip = false) {
+        this.markItemSeen(item.id);
+        const normUser = normalizeText(userInput, this.lang);
+        const normText = normalizeText(item.text, this.lang);
+        const normRead = normalizeText(item.reading, this.lang);
+        const passed = !forceSkip && normUser !== "" && (normUser === normText || normUser === normRead);
+
+        const matchedWords = [];
+        const addedWords = [];
+        for (const [surf, read, mean] of item.tokens) {
+          const nSurf = normalizeText(surf, this.lang);
+          const nRead = normalizeText(read, this.lang);
+          const hit = !forceSkip && normUser !== "" && (passed || (nSurf && normUser.includes(nSurf)) || (nRead && normUser.includes(nRead)));
+          if (hit) matchedWords.push(`${surf}${this.corpus.showReadingHelper ? `（${read}）` : ""}`);
+          else {
+            this.addToZoneA(surf, read, mean, item.text);
+            addedWords.push(`${surf}${this.corpus.showReadingHelper ? `（${read}）` : ""}`);
+          }
+        }
+
+        let stageClearedNow = false;
+        if (passed) {
+          this.consecutive_correct += 1;
+          this.item_correct_counts[item.id] = (this.item_correct_counts[item.id] || 0) + 1;
+          stageClearedNow = this.isStageCleared();
+        } else {
+          this.consecutive_correct = 0;
+        }
+
+        this.save();
+        return {
+          passed,
+          forced_skip: forceSkip,
+          user_input: forceSkip ? "（未作答／跳過）" : (userInput || "").trim() || "（空白）",
+          correct_text: item.text,
+          correct_reading: item.reading,
+          correct_translation: item.translation,
+          matched_words: matchedWords,
+          added_to_zone_a: addedWords,
+          stage_cleared_now: stageClearedNow
+        };
+      }
+
+      getQuizProbability() {
+        const n = Object.keys(this.zone_a).length;
+        if (n === 0) return 0;
+        return Math.min(CONFIG.max_quiz_prob, CONFIG.base_quiz_prob + CONFIG.quiz_prob_step * Math.max(0, n - 1));
+      }
+
+      decideNextMode() {
+        const n = Object.keys(this.zone_a).length;
+        if (n === 0) {
+          this.quiz_trigger_checks += 1;
+          this.save();
+          return "main";
+        }
+        const hit = Math.random() < this.getQuizProbability();
+        if (hit) {
+          this.quiz_triggered_count += 1;
+          this.save();
+          return "quiz";
+        }
+        this.quiz_trigger_checks += 1;
+        this.save();
+        return "main";
+      }
+
+      pickQuizItem() {
+        const items = Object.values(this.zone_a);
+        if (items.length === 0) return null;
+        for (const it of items) it.rounds_in_pool += 1;
+        let pool = items.filter((it) => items.length === 1 || it.word_id !== this.last_quizzed_id);
+        if (!pool.length) pool = items;
+        const chosen = weightedPick(pool, pool.map((it) => CONFIG.ball_base_weights[it.balls] ?? 15));
+        this.last_quizzed_id = chosen.word_id;
+        this.save();
+        return chosen;
+      }
+
+      submitQuizAnswer(wordId, input, forceSkip = false) {
+        const item = this.zone_a[wordId];
+        if (!item) return { ok: false, msg: "單字不在〔區域A〕" };
+        const u = normalizeText(input, this.lang);
+        const ok = !forceSkip && u !== "" && (u === normalizeText(item.reading, this.lang) || u === normalizeText(item.surface, this.lang));
+        const userAns = forceSkip ? "（未作答／跳過）" : (input || "").trim() || "（空白）";
+        const label = this.corpus.showReadingHelper ? `${item.surface}（${item.reading}）` : item.surface;
+        if (ok) {
+          item.balls -= 1;
+          item.rounds_in_pool = 0;
+          if (item.balls <= 0) {
+            delete this.zone_a[wordId];
+            this.save();
+            return { ok: true, user_input: userAns, msg: `答對！「${label}」已畢業移出〔區域A〕！` };
+          }
+          this.save();
+          return { ok: true, user_input: userAns, msg: `答對！「${label}」剩餘 ${item.balls} 顆球。` };
+        }
+        item.balls = Math.min(CONFIG.initial_balls, item.balls + 1);
+        item.rounds_in_pool = 0;
+        this.save();
+        return {
+          ok: false,
+          user_input: userAns,
+          msg: `${forceSkip ? "已顯示答案" : "答錯了"}：你的答案「${userAns}」／正確為「${label}」，剩餘 ${item.balls} 顆球。`
+        };
+      }
+    }
+
+    function speakText(text, langCode, rate = 1.0) {
+      if (!("speechSynthesis" in window)) return;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = langCode;
+      utter.rate = rate;
+      const voices = window.speechSynthesis.getVoices();
+      const match = voices.find((v) => v.lang && v.lang.toLowerCase().startsWith(langCode.slice(0, 2).toLowerCase()));
+      if (match) utter.voice = match;
+      window.speechSynthesis.speak(utter);
+    }
+
+    const engines = {
+      ja: new LangEngine("ja", CORPORA.ja),
+      es: new LangEngine("es", CORPORA.es),
+      en: new LangEngine("en", CORPORA.en)
+    };
+
+    let currentLang = "ja";
+    let mode = "main";
+    let introDismissedForItemId = null;
+    let maskPreviewAnswer = false;
+    let activeQuizItem = null;
+    let lastMainFeedback = null;
+    let lastQuizFeedback = null;
+    let hideMainTranslation = false;
+    let sourceMaskMode = "mask";
+    let sourceRevealedOnce = false;
+    let poolCollapsed = false;
+    let spoilerOverride = null;
+
+    function getEngine() { return engines[currentLang]; }
+    function shouldMaskPool() { return spoilerOverride !== null ? spoilerOverride : mode === "quiz"; }
+
+    function renderStats() {
+      const eng = getEngine();
+      const stage = eng.getCurrentStage();
+      document.getElementById("stat-stage").textContent = `第 ${eng.stage_index + 1} 關`;
+      document.getElementById("stat-streak").textContent = `連對 ${eng.consecutive_correct}/${CONFIG.consecutive_pass_target}`;
+      document.getElementById("stat-zone-a").textContent = String(Object.keys(eng.zone_a).length);
+      document.getElementById("stat-quiz-prob").textContent = `機率 ${Math.round(eng.getQuizProbability() * 100)}%`;
+      const q = eng.quiz_triggered_count;
+      const total = q + eng.quiz_trigger_checks;
+      const ratio = total > 0 ? Math.round((q / total) * 100) : 0;
+      document.getElementById("stat-ratio").textContent = `${ratio}%`;
+      document.getElementById("stat-counts").textContent = `合計 ${q}/${total}`;
+      document.title = `${stage.title} - 多語聽寫 v7.3`;
+    }
+
+    function renderZoneA() {
+      const eng = getEngine();
+      const corpus = CORPORA[currentLang];
+      const listEl = document.getElementById("zone-a-list");
+      const masked = shouldMaskPool();
+      document.getElementById("btn-toggle-spoiler").textContent = masked ? "防劇透：開" : "防劇透：關";
+      document.getElementById("btn-toggle-pool").textContent = poolCollapsed ? "展開清單" : "收合清單";
+      if (poolCollapsed) { listEl.style.display = "none"; return; }
+      listEl.style.display = "flex";
+      const items = Object.values(eng.zone_a);
+      if (!items.length) {
+        listEl.innerHTML = `<div class="empty-msg">目前〔區域A〕是空的。</div>`;
+        return;
+      }
+      listEl.innerHTML = items.map((it) => {
+        const balls = "●".repeat(it.balls) + "○".repeat(Math.max(0, 6 - it.balls));
+        const label = corpus.showReadingHelper ? `${it.surface}（${it.reading}）` : it.surface;
+        const ans = masked ? `<span class="spoiler">${label}</span>` : `<strong>${label}</strong>`;
+        const w = CONFIG.ball_base_weights[it.balls] ?? 15;
+        return `<div class="pool-item"><div>${ans} — ${it.meaning}<div class="meta">權重：${w}・輪數：${it.rounds_in_pool}</div></div><div class="balls">${balls}</div></div>`;
+      }).join("");
+      listEl.querySelectorAll(".spoiler").forEach((el) => { el.onclick = () => el.classList.toggle("revealed"); });
+    }
+
+    function renderStage() {
+      const eng = getEngine();
+      const corpus = CORPORA[currentLang];
+      const stage = eng.getCurrentStage();
+      const stageEl = document.getElementById("main-stage");
+
+      if (mode === "quiz" && activeQuizItem) {
+        const balls = "●".repeat(activeQuizItem.balls) + "○".repeat(Math.max(0, 6 - activeQuizItem.balls));
+        const srcText = sourceMaskMode === "trans" ? "（原創旅遊例句）" : activeQuizItem.source_sentence;
+        stageEl.innerHTML = `
+          <span class="badge quiz">〔區域A〕生字抽考（機率 ${Math.round(eng.getQuizProbability() * 100)}%）</span>
+          <div class="prompt-text">${activeQuizItem.meaning}</div>
+          <div class="sub-text">
+            <div class="source-line">
+              <span>來源句：</span>
+              <span id="quiz-src" class="${sourceMaskMode === "mask" && !sourceRevealedOnce ? "source-spoiler" : ""}">${srcText}</span>
+              <button class="btn-mini ${sourceMaskMode === "mask" ? "active" : ""}" id="src-mask" type="button">遮罩</button>
+              <button class="btn-mini ${sourceMaskMode === "show" ? "active" : ""}" id="src-show" type="button">原文</button>
+              <button class="btn-mini ${sourceMaskMode === "trans" ? "active" : ""}" id="src-trans" type="button">提示</button>
+            </div>
+            剩餘球數：<span class="balls">${balls}</span>
+          </div>
+          <div class="btn-row"><button class="btn-secondary" id="btn-speak-quiz" type="button">🔊 聽讀音</button></div>
+          <input type="text" id="quiz-input" placeholder="輸入讀音或拼寫" autocomplete="off" ${lastQuizFeedback ? "disabled" : ""} />
+          <div class="btn-row">
+            ${!lastQuizFeedback ? `<button class="btn-primary" id="btn-sub-quiz" type="button">送出</button><button class="btn-ghost" id="btn-skip-quiz" type="button">不會，看答案</button>` : `<button class="btn-primary" id="btn-next-quiz" type="button">下一題 →</button>`}
+          </div>
+          ${lastQuizFeedback ? `<div class="feedback ${lastQuizFeedback.ok ? "ok" : "fail"}">${escapeHtml(lastQuizFeedback.msg)}</div>` : ""}`;
+        document.getElementById("btn-speak-quiz").onclick = () => speakText(activeQuizItem.reading, corpus.langCode, 0.9);
+        const srcEl = document.getElementById("quiz-src");
+        if (srcEl && srcEl.classList.contains("source-spoiler")) srcEl.onclick = () => { sourceRevealedOnce = true; renderAll(); };
+        document.getElementById("src-mask").onclick = () => { sourceMaskMode = "mask"; sourceRevealedOnce = false; renderAll(); };
+        document.getElementById("src-show").onclick = () => { sourceMaskMode = "show"; sourceRevealedOnce = true; renderAll(); };
+        document.getElementById("src-trans").onclick = () => { sourceMaskMode = "trans"; sourceRevealedOnce = true; renderAll(); };
+        if (!lastQuizFeedback) {
+          const inp = document.getElementById("quiz-input");
+          inp.focus();
+          const sub = () => { lastQuizFeedback = eng.submitQuizAnswer(activeQuizItem.word_id, inp.value, false); renderAll(); };
+          document.getElementById("btn-sub-quiz").onclick = sub;
+          inp.addEventListener("keydown", (e) => { if (e.key === "Enter") sub(); });
+          document.getElementById("btn-skip-quiz").onclick = () => { lastQuizFeedback = eng.submitQuizAnswer(activeQuizItem.word_id, "", true); renderAll(); };
+        } else {
+          document.getElementById("btn-next-quiz").onclick = () => {
+            lastQuizFeedback = null;
+            if (eng.decideNextMode() === "quiz") {
+              activeQuizItem = eng.pickQuizItem();
+              if (activeQuizItem) { sourceRevealedOnce = false; renderAll(); return; }
+            }
+            mode = "main"; activeQuizItem = null; renderAll();
+          };
+        }
+        return;
+      }
+
+      const item = eng.getCurrentItem();
+      const pips = stage.items.map((it, idx) => {
+        const cnt = eng.item_correct_counts[it.id] || 0;
+        const cls = cnt >= CONFIG.mastery_target_per_item ? "mastered" : (idx === (eng.item_pos % stage.items.length) ? "current" : "");
+        return `<div class="level-pip ${cls}">題${idx + 1}<br/>${cnt}/${CONFIG.mastery_target_per_item}</div>`;
+      }).join("");
+
+      const isFirstIntro = !lastMainFeedback && eng.isFirstTimeSeeing(item.id) && introDismissedForItemId !== item.id;
+
+      if (isFirstIntro) {
+        const readingLine = corpus.showReadingHelper ? `${item.reading}<br/>` : "";
+        stageEl.innerHTML = `
+          <span class="badge">${corpus.label}・${stage.title}（新題預覽）</span>
+          <div class="prompt-text">${maskPreviewAnswer ? "（新題答案已遮罩）" : item.text}</div>
+          <div class="sub-text">${maskPreviewAnswer ? "可先播放音檔練習，或關閉遮罩查看正解。" : `${readingLine}中文：${item.translation}`}</div>
+          <div class="level-strip">${pips}</div>
+          <div class="btn-row">
+            <button class="btn-secondary" id="btn-speak-n" type="button">🔊 正常</button>
+            <button class="btn-secondary" id="btn-speak-s" type="button">🐢 0.75x</button>
+            <button class="btn-mini ${maskPreviewAnswer ? "active" : ""}" id="btn-mask-preview" type="button">${maskPreviewAnswer ? "預習遮罩：開" : "預習遮罩：關"}</button>
+          </div>
+          <div class="btn-row">
+            <button class="btn-primary" id="btn-start-item" type="button">開始答題 →</button>
+          </div>`;
+        document.getElementById("btn-speak-n").onclick = () => speakText(item.text, corpus.langCode, 1.0);
+        document.getElementById("btn-speak-s").onclick = () => speakText(item.text, corpus.langCode, 0.75);
+        document.getElementById("btn-mask-preview").onclick = () => { maskPreviewAnswer = !maskPreviewAnswer; renderStage(); };
+        document.getElementById("btn-start-item").onclick = () => {
+          introDismissedForItemId = item.id;
+          renderStage();
+        };
+        return;
+      }
+
+      const hintText = lastMainFeedback
+        ? `中文：${lastMainFeedback.correct_translation}`
+        : (hideMainTranslation ? `純聽寫模式（中文已遮罩）` : `提示：${item.translation}`);
+
+      const answerBoxHtml = lastMainFeedback ? `
+        <div class="answer-box">
+          <div class="row"><strong>你的答案：</strong><span class="user-ans ${lastMainFeedback.passed ? "ok" : ""}">${escapeHtml(lastMainFeedback.user_input)}</span></div>
+          <div class="row"><strong>正確答案：</strong>${escapeHtml(lastMainFeedback.correct_text)}</div>
+          ${corpus.showReadingHelper ? `<div class="row" style="color:var(--muted);">讀音/拼寫：${escapeHtml(lastMainFeedback.correct_reading)}</div>` : ""}
+        </div>` : "";
+
+      stageEl.innerHTML = `
+        <span class="badge">${corpus.label}・${stage.title}</span>
+        <div class="prompt-text">${lastMainFeedback ? lastMainFeedback.correct_text : "請播放音檔後輸入聽寫內容"}</div>
+        <div class="sub-text">${hintText}</div>
+        ${answerBoxHtml}
+        <div class="level-strip">${pips}</div>
+        <div class="btn-row">
+          <button class="btn-secondary" id="btn-speak-n" type="button">🔊 正常</button>
+          <button class="btn-secondary" id="btn-speak-s" type="button">🐢 0.75x</button>
+          <button class="btn-mini ${hideMainTranslation ? "active" : ""}" id="btn-hide-zh" type="button">${hideMainTranslation ? "顯示中文：關" : "顯示中文：開"}</button>
+          ${Object.keys(eng.zone_a).length > 0 && !lastMainFeedback ? `<button class="btn-ghost" id="btn-manual-quiz" type="button">抽考區域A</button>` : ""}
+        </div>
+        <input type="text" id="main-input" placeholder="輸入聽寫內容" autocomplete="off" ${lastMainFeedback ? "disabled" : ""} />
+        <div class="btn-row">
+          ${!lastMainFeedback ? `<button class="btn-primary" id="btn-sub-main" type="button">送出判題</button><button class="btn-ghost" id="btn-skip-main" type="button">不會，看答案</button>` : `<button class="btn-primary" id="btn-next-main" type="button">${lastMainFeedback.stage_cleared_now ? "恭喜破關！進入下一關 →" : "下一題 →"}</button>`}
+        </div>
+        ${lastMainFeedback ? `<div class="feedback ${lastMainFeedback.passed ? "ok" : "fail"}">
+          ${lastMainFeedback.passed ? "聽寫通過！" : `${lastMainFeedback.forced_skip ? "已跳過並顯示正確答案。" : "未完全命中，請對照上方答案。"} 已命中免入庫：${lastMainFeedback.matched_words.join("、") || "無"}；加入〔區域A〕：${lastMainFeedback.added_to_zone_a.join("、") || "無"}`}
+          <div class="tokens">${item.tokens.map(([surf, read, mean]) => {
+            const added = Boolean(eng.zone_a[`${surf}_${read}`]);
+            const chipLabel = corpus.showReadingHelper ? `${surf}（${read}）` : surf;
+            const matched = lastMainFeedback.matched_words.includes(chipLabel);
+            return `<button type="button" class="token-chip ${added ? "added" : (matched ? "matched" : "")}" data-surf="${surf}" data-read="${read}" data-mean="${mean}">${chipLabel} ${added ? "✓在區域A" : (matched ? "✓已命中" : "+加入")}</button>`;
+          }).join("")}</div>
+        </div>` : ""}`;
+
+      document.getElementById("btn-speak-n").onclick = () => speakText(item.text, corpus.langCode, 1.0);
+      document.getElementById("btn-speak-s").onclick = () => speakText(item.text, corpus.langCode, 0.75);
+      document.getElementById("btn-hide-zh").onclick = () => { hideMainTranslation = !hideMainTranslation; renderStage(); };
+      const mq = document.getElementById("btn-manual-quiz");
+      if (mq) mq.onclick = () => { activeQuizItem = eng.pickQuizItem(); if (activeQuizItem) { sourceRevealedOnce = false; mode = "quiz"; lastQuizFeedback = null; renderAll(); } };
+
+      if (!lastMainFeedback) {
+        const inp = document.getElementById("main-input");
+        const sub = () => { lastMainFeedback = eng.evaluateMain(item, inp.value, false); renderAll(); };
+        document.getElementById("btn-sub-main").onclick = sub;
+        inp.addEventListener("keydown", (e) => { if (e.key === "Enter") sub(); });
+        document.getElementById("btn-skip-main").onclick = () => { lastMainFeedback = eng.evaluateMain(item, "", true); renderAll(); };
+      } else {
+        document.querySelectorAll(".token-chip").forEach((chip) => {
+          chip.onclick = () => { eng.addToZoneA(chip.dataset.surf, chip.dataset.read, chip.dataset.mean, item.text); renderAll(); };
+        });
+        document.getElementById("btn-next-main").onclick = () => {
+          if (lastMainFeedback.stage_cleared_now) {
+            eng.advanceStageIfCleared();
+          } else {
+            eng.advanceItemPointer();
+          }
+          lastMainFeedback = null;
+          introDismissedForItemId = null;
+          if (eng.decideNextMode() === "quiz") {
+            activeQuizItem = eng.pickQuizItem();
+            if (activeQuizItem) { sourceRevealedOnce = false; mode = "quiz"; lastQuizFeedback = null; renderAll(); return; }
+          }
+          mode = "main";
+          renderAll();
+        };
+      }
+    }
+
+    function renderAll() {
+      document.querySelectorAll(".lang-tab").forEach((t) => t.classList.toggle("active", t.dataset.lang === currentLang));
+      renderStats();
+      renderStage();
+      renderZoneA();
+    }
+
+    document.querySelectorAll(".lang-tab").forEach((tab) => {
+      tab.onclick = () => { currentLang = tab.dataset.lang; mode = "main"; introDismissedForItemId = null; activeQuizItem = null; lastMainFeedback = null; lastQuizFeedback = null; renderAll(); };
+    });
+    document.getElementById("btn-toggle-spoiler").onclick = () => { spoilerOverride = !shouldMaskPool(); renderZoneA(); };
+    document.getElementById("btn-toggle-pool").onclick = () => { poolCollapsed = !poolCollapsed; renderZoneA(); };
+    document.getElementById("btn-reset").onclick = () => {
+      if (confirm(`確定要重置${CORPORA[currentLang].label}的關卡與〔區域A〕進度嗎？`)) {
+        getEngine().resetState(true); mode = "main"; introDismissedForItemId = null; activeQuizItem = null; lastMainFeedback = null; lastQuizFeedback = null; renderAll();
+      }
+    };
+    renderAll();
+  </script>
+</body>
+</html>
