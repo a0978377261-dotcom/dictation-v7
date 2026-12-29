@@ -1,1 +1,1676 @@
+```html
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>共筆客廳 | Co-Write Living Room</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Noto Sans TC & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans TC"', 'Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        warm: {
+                            50: '#FAF8F5',
+                            100: '#F3EFEA',
+                            200: '#E5DDD3',
+                            300: '#D2C5B4',
+                            600: '#7D6D5E',
+                            800: '#4A4036',
+                            900: '#2E2720',
+                        },
+                        brand: {
+                            50: '#EEF2FF',
+                            100: '#E0E7FF',
+                            500: '#4F46E5',
+                            600: '#4338CA',
+                            700: '#3730A3',
+                        },
+                        amberwarm: {
+                            50: '#FFFBEB',
+                            100: '#FEF3C7',
+                            200: '#FDE68A',
+                            500: '#D97706',
+                            600: '#B45309',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #FAF8F5;
+            color: #2E2720;
+            -webkit-tap-highlight-color: transparent;
+        }
+        @keyframes pulseHighlight {
+            0% { box-shadow: 0 0 0 0 rgba(79, 70, 229, 0.5); border-color: #4F46E5; }
+            50% { box-shadow: 0 0 0 10px rgba(79, 70, 229, 0); border-color: #4F46E5; }
+            100% { box-shadow: 0 0 0 0 rgba(79, 70, 229, 0); }
+        }
+        .highlight-post {
+            animation: pulseHighlight 1.8s ease-out;
+        }
+        /* 自訂捲軸 */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #D2C5B4; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #7D6D5E; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-brand-100 selection:text-brand-700 pb-20 sm:pb-0">
 
+    <!-- ==================== 1. 迎賓與登入畫面 (Onboarding View) ==================== -->
+    <section id="view-auth" class="hidden min-h-screen flex items-center justify-center p-4 sm:p-6 bg-gradient-to-br from-warm-50 via-amberwarm-50/40 to-indigo-50/50">
+        <div class="w-full max-w-md space-y-5">
+            <!-- 品牌標誌與歡迎詞 -->
+            <div class="text-center space-y-2.5">
+                <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-brand-500 to-indigo-600 text-white shadow-lg shadow-brand-500/20">
+                    <i data-lucide="feather" class="w-8 h-8"></i>
+                </div>
+                <h1 class="text-2xl sm:text-3xl font-bold text-warm-900 tracking-tight">共筆客廳</h1>
+                <p class="text-sm text-warm-600 font-medium">Co-Write Living Room · 專為親人互動與 AI 創作打造的溫暖空間</p>
+            </div>
+
+            <!-- 登入/註冊卡片 -->
+            <div class="bg-white rounded-3xl border border-warm-200 shadow-xl p-5 sm:p-7 space-y-5">
+                <!-- 切換分頁 -->
+                <div class="grid grid-cols-2 gap-1.5 bg-warm-100 p-1 rounded-2xl">
+                    <button id="auth-tab-new" onclick="switchAuthTab('new')" class="py-2.5 rounded-xl text-sm font-bold transition-all bg-white text-brand-600 shadow-sm">
+                        建立新暱稱進入
+                    </button>
+                    <button id="auth-tab-restore" onclick="switchAuthTab('restore')" class="py-2.5 rounded-xl text-sm font-bold transition-all text-warm-600 hover:text-warm-900">
+                        用恢復碼找回身分
+                    </button>
+                </div>
+
+                <!-- 分頁 A：建立新身分 -->
+                <form id="auth-form-new" onsubmit="handleCreateAccount(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-bold text-warm-800 mb-1.5">大家怎麼稱呼你？</label>
+                        <input id="auth-nickname-input" type="text" required maxlength="20" placeholder="例如：林媽媽、阿哲、小晴、阿公" class="w-full px-4 py-3 rounded-2xl bg-warm-50 border border-warm-200 text-base text-warm-900 placeholder:text-warm-600/60 focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 transition-all">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-bold text-warm-800 mb-2">挑一個代表色（頭像底色）</label>
+                        <div class="flex items-center gap-2.5 flex-wrap" id="auth-color-picker"></div>
+                    </div>
+
+                    <div class="p-3 rounded-2xl bg-warm-50 border border-warm-200 text-xs text-warm-600 leading-relaxed flex items-start gap-2">
+                        <i data-lucide="key-round" class="w-4 h-4 text-brand-500 shrink-0 mt-0.5"></i>
+                        <span>免註冊、免密碼！系統將自動為你產生專屬的<strong>公開 ID</strong> 與至少 24 碼的<strong>私密恢復碼</strong>，之後可隨時在「我的帳號」備份。</span>
+                    </div>
+
+                    <button type="submit" class="w-full py-3.5 rounded-2xl bg-brand-600 hover:bg-brand-700 active:scale-[0.99] text-white font-bold text-base shadow-md shadow-brand-600/20 flex items-center justify-center gap-2 transition-all">
+                        <span>進入共筆客廳</span>
+                        <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                    </button>
+                </form>
+
+                <!-- 分頁 B：輸入恢復碼找回舊身分 -->
+                <form id="auth-form-restore" onsubmit="handleRestoreAccount(event)" class="hidden space-y-4">
+                    <div>
+                        <label class="block text-sm font-bold text-warm-800 mb-1.5">貼上你的私密恢復碼（secret_token）</label>
+                        <input id="auth-restore-token" type="text" required placeholder="sec_xxxxxxxxxxxxxxxxxxxxxxxx" class="w-full px-4 py-3 rounded-2xl bg-warm-50 border border-warm-200 font-mono text-sm text-warm-900 placeholder:text-warm-600/50 focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500">
+                    </div>
+
+                    <!-- 快速體驗示範家人帳號 -->
+                    <div class="pt-1 space-y-2">
+                        <p class="text-xs font-semibold text-warm-600">或點擊下方示範家人身分快速體驗：</p>
+                        <div class="flex flex-wrap gap-2" id="auth-demo-accounts"></div>
+                    </div>
+
+                    <button type="submit" class="w-full py-3.5 rounded-2xl bg-warm-900 hover:bg-warm-800 active:scale-[0.99] text-white font-bold text-base shadow-md flex items-center justify-center gap-2 transition-all">
+                        <i data-lucide="unlock" class="w-4 h-4"></i>
+                        <span>驗證恢復碼並進入</span>
+                    </button>
+                </form>
+            </div>
+
+            <!-- 安全提醒區塊（必備且醒目溫和） -->
+            <div class="bg-amberwarm-50 border border-amberwarm-200 rounded-2xl p-4 flex items-start gap-3 shadow-sm">
+                <div class="w-8 h-8 rounded-xl bg-amberwarm-100 text-amberwarm-600 flex items-center justify-center shrink-0">
+                    <i data-lucide="shield-alert" class="w-4 h-4"></i>
+                </div>
+                <p class="text-xs sm:text-[13px] text-amberwarm-900 leading-relaxed font-medium">
+                    溫馨提醒：本空間為私人開發之交流平台，系統安全性有限。請留意保護個人隱私（避免張貼真實身分證字號、地址、密碼等敏感資訊），且切勿透過此平台進行任何金錢往來或轉帳。
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== 2. 主應用外殼 (App Shell) ==================== -->
+    <div id="app-shell" class="hidden flex-1 flex flex-col">
+
+        <!-- 頂部導覽列 -->
+        <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-warm-200 shadow-sm">
+            <div class="max-w-4xl mx-auto px-4 h-16 flex items-center justify-between gap-2">
+                <!-- Logo -->
+                <button onclick="switchView('feed')" class="flex items-center gap-2.5 text-left group focus:outline-none">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-500 to-indigo-600 text-white flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform">
+                        <i data-lucide="feather" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-base sm:text-lg font-bold text-warm-900 leading-tight tracking-tight">共筆客廳</h1>
+                        <p class="hidden sm:block text-[11px] text-warm-600 font-medium">Co-Write Living Room</p>
+                    </div>
+                </button>
+
+                <!-- 電腦版中央視圖切換 -->
+                <nav class="hidden sm:flex items-center gap-1 bg-warm-100 p-1 rounded-xl">
+                    <button id="nav-feed" onclick="switchView('feed')" class="px-4 py-1.5 rounded-lg text-sm font-semibold transition-all flex items-center gap-1.5">
+                        <i data-lucide="home" class="w-4 h-4"></i>
+                        <span>客廳動態</span>
+                    </button>
+                    <button id="nav-profile" onclick="openMyProfile()" class="px-4 py-1.5 rounded-lg text-sm font-semibold transition-all flex items-center gap-1.5">
+                        <i data-lucide="user" class="w-4 h-4"></i>
+                        <span>我的主頁</span>
+                    </button>
+                </nav>
+
+                <!-- 右側帳號按鈕 -->
+                <button onclick="openAccountModal()" class="flex items-center gap-2 pl-1.5 pr-3 py-1.5 rounded-full bg-warm-100 hover:bg-warm-200 transition-colors border border-warm-200">
+                    <div id="header-avatar" class="w-7 h-7 rounded-full flex items-center justify-center text-white text-xs font-bold shadow-sm">
+                        我
+                    </div>
+                    <span id="header-nickname" class="text-sm font-semibold text-warm-800 max-w-[90px] sm:max-w-[120px] truncate">載入中</span>
+                    <i data-lucide="key-round" class="w-3.5 h-3.5 text-warm-600"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- 主內容區 -->
+        <main class="flex-1 max-w-4xl w-full mx-auto px-4 py-5 sm:py-8">
+
+            <!-- 視圖 A：首頁動態牆 (Feed) -->
+            <section id="view-feed" class="space-y-6">
+
+                <!-- 輕量安全與歡迎橫幅 -->
+                <div id="welcome-banner" class="bg-amberwarm-50 border border-amberwarm-200/80 rounded-2xl p-3.5 sm:p-4 flex items-start justify-between gap-3">
+                    <div class="flex items-start gap-2.5 text-xs sm:text-sm text-amberwarm-900 leading-relaxed">
+                        <i data-lucide="shield-check" class="w-4 h-4 text-amberwarm-600 shrink-0 mt-0.5"></i>
+                        <span><strong>溫馨提醒：</strong>本空間為私人交流平台，請避免張貼真實地址、證件等敏感隱私，也切勿在此進行金錢往來。隨時可點擊右上角備份恢復碼與客廳資料。</span>
+                    </div>
+                    <button onclick="document.getElementById('welcome-banner').classList.add('hidden')" class="p-1 text-amberwarm-600 hover:text-warm-900 rounded-lg shrink-0" title="關閉">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <!-- 快速發佈框 -->
+                <div class="bg-white rounded-2xl border border-warm-200 shadow-sm p-4 sm:p-5 space-y-4">
+                    <div class="flex items-center justify-between flex-wrap gap-2.5">
+                        <div class="flex items-center gap-2.5">
+                            <div id="composer-avatar" class="w-10 h-10 rounded-full flex items-center justify-center text-white text-sm font-bold shadow-sm">
+                                我
+                            </div>
+                            <div>
+                                <div class="text-sm font-bold text-warm-900" id="composer-nickname">我</div>
+                                <div class="text-xs text-warm-600">分享生活日常，或貼上 AI 寫作作品</div>
+                            </div>
+                        </div>
+                        <div class="flex items-center bg-warm-100 p-1 rounded-xl">
+                            <button type="button" id="composer-tab-root" onclick="setComposerType('root')" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white text-brand-600 shadow-sm">
+                                📝 原創文章
+                            </button>
+                            <button type="button" id="composer-tab-comment" onclick="setComposerType('comment')" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-warm-600 hover:text-warm-900">
+                                💬 短動態
+                            </button>
+                        </div>
+                    </div>
+
+                    <form id="quick-post-form" onsubmit="handleQuickPost(event)" class="space-y-3">
+                        <div id="composer-title-wrap">
+                            <input id="post-title" type="text" placeholder="給作品取個標題吧（例如：週末的味噌湯、星際咖啡廳第一章）" class="w-full px-4 py-2.5 rounded-xl bg-warm-50 border border-warm-200 text-warm-900 placeholder:text-warm-600/70 focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 text-sm sm:text-base font-medium transition-all">
+                        </div>
+                        <div>
+                            <textarea id="post-content" rows="3" required placeholder="寫下你的想法、生活點滴，或和 AI 一起共創的故事..." class="w-full px-4 py-3 rounded-xl bg-warm-50 border border-warm-200 text-warm-900 placeholder:text-warm-600/70 focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 text-sm sm:text-base leading-relaxed resize-y transition-all"></textarea>
+                        </div>
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
+                            <div class="flex-1 flex items-center gap-2">
+                                <i data-lucide="hash" class="w-4 h-4 text-warm-600 shrink-0"></i>
+                                <input id="post-tags" type="text" placeholder="標籤（空白分隔，例：生活 AI寫作 食譜）" class="w-full px-3 py-1.5 rounded-lg bg-warm-50 border border-warm-200 text-xs sm:text-sm text-warm-800 placeholder:text-warm-600/60 focus:outline-none focus:border-brand-500">
+                            </div>
+                            <button type="submit" class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 active:scale-[0.98] text-white font-semibold text-sm shadow-sm flex items-center justify-center gap-2 transition-all shrink-0">
+                                <i data-lucide="send" class="w-4 h-4"></i>
+                                <span>發佈到客廳</span>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- 篩選與搜尋列 -->
+                <div class="space-y-3">
+                    <div class="relative">
+                        <i data-lucide="search" class="w-4 h-4 text-warm-600 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                        <input id="search-input" type="text" oninput="handleSearchInput()" placeholder="搜尋文章標題、內容、標籤或家人暱稱..." class="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-white border border-warm-200 text-sm text-warm-900 placeholder:text-warm-600/60 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500 shadow-sm">
+                    </div>
+                    <div class="flex items-center justify-between flex-wrap gap-2">
+                        <div class="flex items-center gap-2 overflow-x-auto pb-1 max-w-full" id="feed-filters">
+                            <button onclick="setFilter('all')" data-filter="all" class="filter-btn px-4 py-2 rounded-full text-sm font-semibold transition-all whitespace-nowrap">全部動態</button>
+                            <button onclick="setFilter('root')" data-filter="root" class="filter-btn px-4 py-2 rounded-full text-sm font-semibold transition-all whitespace-nowrap">📝 原創作品</button>
+                            <button onclick="setFilter('remix')" data-filter="remix" class="filter-btn px-4 py-2 rounded-full text-sm font-semibold transition-all whitespace-nowrap">🔄 改編系譜</button>
+                            <button onclick="setFilter('comment')" data-filter="comment" class="filter-btn px-4 py-2 rounded-full text-sm font-semibold transition-all whitespace-nowrap">💬 短動態</button>
+                        </div>
+                        <div class="text-xs text-warm-600 font-medium px-1" id="feed-count">共 0 則動態</div>
+                    </div>
+                </div>
+
+                <!-- 貼文列表 -->
+                <div id="feed-list" class="space-y-5"></div>
+            </section>
+
+            <!-- 視圖 B：個人主頁 (Profile) -->
+            <section id="view-profile" class="hidden space-y-6">
+                <button onclick="switchView('feed')" class="inline-flex items-center gap-1.5 text-sm font-semibold text-warm-600 hover:text-brand-600 transition-colors">
+                    <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                    <span>返回客廳動態</span>
+                </button>
+
+                <!-- 個人檔案卡片 -->
+                <div class="bg-white rounded-2xl border border-warm-200 shadow-sm overflow-hidden">
+                    <div class="h-24 sm:h-28 bg-gradient-to-r from-brand-500/15 via-amberwarm-100/70 to-indigo-500/15"></div>
+                    <div class="px-5 sm:px-8 pb-6 -mt-10 sm:-mt-12">
+                        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                            <div class="flex items-end gap-4">
+                                <div id="profile-avatar" class="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl border-4 border-white shadow-md flex items-center justify-center text-white text-3xl sm:text-4xl font-bold shrink-0">
+                                    我
+                                </div>
+                                <div class="pb-1">
+                                    <h2 id="profile-nickname" class="text-xl sm:text-2xl font-bold text-warm-900">使用者</h2>
+                                    <div class="flex items-center gap-2 mt-1 flex-wrap">
+                                        <span id="profile-public-id" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-warm-100 text-warm-600 text-xs font-mono font-medium">
+                                            pub_xxxxxx
+                                        </span>
+                                        <span id="profile-self-badge" class="hidden px-2 py-0.5 rounded-full bg-brand-50 text-brand-600 text-xs font-semibold">這是我</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <button id="profile-edit-btn" onclick="openAccountModal()" class="hidden px-4 py-2 rounded-xl bg-warm-100 hover:bg-warm-200 text-warm-800 text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors">
+                                <i data-lucide="settings" class="w-4 h-4"></i>
+                                <span>管理暱稱與恢復碼</span>
+                            </button>
+                        </div>
+
+                        <!-- 統計數據 -->
+                        <div class="grid grid-cols-3 gap-3 sm:gap-4 mt-6 pt-5 border-t border-warm-100">
+                            <div class="text-center p-2.5 rounded-xl bg-warm-50">
+                                <div id="stat-root" class="text-xl sm:text-2xl font-bold text-warm-900">0</div>
+                                <div class="text-xs text-warm-600 font-medium mt-0.5">原創作品</div>
+                            </div>
+                            <div class="text-center p-2.5 rounded-xl bg-warm-50">
+                                <div id="stat-remix" class="text-xl sm:text-2xl font-bold text-brand-600">0</div>
+                                <div class="text-xs text-warm-600 font-medium mt-0.5">改編創作</div>
+                            </div>
+                            <div class="text-center p-2.5 rounded-xl bg-warm-50">
+                                <div id="stat-likes" class="text-xl sm:text-2xl font-bold text-amberwarm-600">0</div>
+                                <div class="text-xs text-warm-600 font-medium mt-0.5">獲得喜愛</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 該使用者的所有動態 -->
+                <div class="space-y-4">
+                    <h3 class="text-base font-bold text-warm-900 flex items-center gap-2 px-1">
+                        <i data-lucide="layers" class="w-4 h-4 text-brand-600"></i>
+                        <span id="profile-posts-heading">發佈紀錄</span>
+                    </h3>
+                    <div id="profile-posts-list" class="space-y-4"></div>
+                </div>
+            </section>
+        </main>
+
+        <!-- 頁尾 -->
+        <footer class="border-t border-warm-200 bg-white/60 py-6 mt-8">
+            <div class="max-w-4xl mx-auto px-4 text-center space-y-1">
+                <p class="text-xs sm:text-sm text-warm-600 font-medium">共筆客廳 Co-Write Living Room · 私人開發之家庭互動與 AI 寫作空間</p>
+                <p class="text-xs text-warm-600/80">所有資料儲存於瀏覽器本機空間（LocalStorage），可隨時於「我的帳號」匯出 JSON 備份。</p>
+            </div>
+        </footer>
+
+        <!-- 手機版底部導覽列 -->
+        <nav class="sm:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t border-warm-200 flex items-center justify-around h-16 px-2 shadow-[0_-4px_12px_rgba(0,0,0,0.04)]">
+            <button id="m-nav-feed" onclick="switchView('feed')" class="flex-1 flex flex-col items-center justify-center gap-1 py-1 text-brand-600">
+                <i data-lucide="home" class="w-5 h-5"></i>
+                <span class="text-[11px] font-bold">客廳動態</span>
+            </button>
+            <button id="m-nav-profile" onclick="openMyProfile()" class="flex-1 flex flex-col items-center justify-center gap-1 py-1 text-warm-600">
+                <i data-lucide="user" class="w-5 h-5"></i>
+                <span class="text-[11px] font-bold">我的主頁</span>
+            </button>
+            <button onclick="openAccountModal()" class="flex-1 flex flex-col items-center justify-center gap-1 py-1 text-warm-600">
+                <i data-lucide="key-round" class="w-5 h-5"></i>
+                <span class="text-[11px] font-bold">帳號與備份</span>
+            </button>
+        </nav>
+    </div>
+
+    <!-- ==================== 3. 彈出視窗 (Modals) ==================== -->
+
+    <!-- Modal A：改編此篇 (Remix) -->
+    <div id="remix-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-warm-900/50 backdrop-blur-sm">
+        <div class="bg-white rounded-2xl border border-warm-200 shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
+            <div class="px-5 py-4 border-b border-warm-100 flex items-center justify-between bg-warm-50">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-lg bg-brand-100 text-brand-600 flex items-center justify-center">
+                        <i data-lucide="git-fork" class="w-4 h-4"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-base font-bold text-warm-900">改編此篇作品（Remix）</h3>
+                        <p class="text-xs text-warm-600" id="remix-source-label">改編自 @某某</p>
+                    </div>
+                </div>
+                <button onclick="closeRemixModal()" class="p-2 rounded-lg text-warm-600 hover:bg-warm-200 transition-colors">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form id="remix-form" onsubmit="handleRemixSubmit(event)" class="p-5 overflow-y-auto space-y-4">
+                <div class="p-3.5 rounded-xl bg-warm-50 border border-warm-200 text-xs sm:text-sm text-warm-700 space-y-1">
+                    <div class="font-semibold text-warm-900 flex items-center gap-1.5">
+                        <i data-lucide="quote" class="w-3.5 h-3.5 text-brand-500"></i>
+                        <span id="remix-orig-title">原作標題</span>
+                    </div>
+                    <p id="remix-orig-excerpt" class="line-clamp-3 leading-relaxed"></p>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-warm-800 mb-1.5">你的改編標題</label>
+                    <input id="remix-title" type="text" required class="w-full px-4 py-2.5 rounded-xl bg-warm-50 border border-warm-200 text-warm-900 text-sm sm:text-base font-medium focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-warm-800 mb-1.5">改編 / 續寫內容（已帶入原文方便二創）</label>
+                    <textarea id="remix-content" rows="7" required class="w-full px-4 py-3 rounded-xl bg-warm-50 border border-warm-200 text-warm-900 text-sm sm:text-base leading-relaxed focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500"></textarea>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-warm-800 mb-1.5">標籤（空白分隔）</label>
+                    <input id="remix-tags" type="text" placeholder="改編 番外篇 AI續寫" class="w-full px-4 py-2 rounded-xl bg-warm-50 border border-warm-200 text-warm-900 text-sm focus:outline-none focus:border-brand-500">
+                </div>
+                <div class="flex items-center justify-end gap-2.5 pt-2">
+                    <button type="button" onclick="closeRemixModal()" class="px-4 py-2.5 rounded-xl bg-warm-100 hover:bg-warm-200 text-warm-800 text-sm font-semibold transition-colors">取消</button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold shadow-sm inline-flex items-center gap-2 transition-colors">
+                        <i data-lucide="git-fork" class="w-4 h-4"></i>
+                        <span>發佈改編作品</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal B：編輯自己的貼文 -->
+    <div id="edit-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-warm-900/50 backdrop-blur-sm">
+        <div class="bg-white rounded-2xl border border-warm-200 shadow-2xl w-full max-w-xl max-h-[90vh] flex flex-col overflow-hidden">
+            <div class="px-5 py-4 border-b border-warm-100 flex items-center justify-between bg-warm-50">
+                <h3 class="text-base font-bold text-warm-900 flex items-center gap-2">
+                    <i data-lucide="pencil" class="w-4 h-4 text-brand-600"></i>
+                    <span>編輯我的文章</span>
+                </h3>
+                <button onclick="closeEditModal()" class="p-2 rounded-lg text-warm-600 hover:bg-warm-200 transition-colors">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form onsubmit="handleEditSubmit(event)" class="p-5 overflow-y-auto space-y-4">
+                <div id="edit-title-wrap">
+                    <label class="block text-xs font-bold text-warm-800 mb-1.5">標題</label>
+                    <input id="edit-title" type="text" class="w-full px-4 py-2.5 rounded-xl bg-warm-50 border border-warm-200 text-warm-900 text-sm sm:text-base font-medium focus:outline-none focus:border-brand-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-warm-800 mb-1.5">內容</label>
+                    <textarea id="edit-content" rows="6" required class="w-full px-4 py-3 rounded-xl bg-warm-50 border border-warm-200 text-warm-900 text-sm sm:text-base leading-relaxed focus:outline-none focus:border-brand-500"></textarea>
+                </div>
+                <div id="edit-tags-wrap">
+                    <label class="block text-xs font-bold text-warm-800 mb-1.5">標籤（空白分隔）</label>
+                    <input id="edit-tags" type="text" class="w-full px-4 py-2 rounded-xl bg-warm-50 border border-warm-200 text-warm-900 text-sm focus:outline-none focus:border-brand-500">
+                </div>
+                <div class="flex items-center justify-end gap-2.5 pt-2">
+                    <button type="button" onclick="closeEditModal()" class="px-4 py-2.5 rounded-xl bg-warm-100 hover:bg-warm-200 text-warm-800 text-sm font-semibold">取消</button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold shadow-sm">儲存修改</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal C：我的帳號、憑證管理與 JSON 備份 -->
+    <div id="account-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-warm-900/50 backdrop-blur-sm">
+        <div class="bg-white rounded-2xl border border-warm-200 shadow-2xl w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden">
+            <div class="px-5 py-4 border-b border-warm-100 flex items-center justify-between bg-warm-50">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-lg bg-amberwarm-100 text-amberwarm-600 flex items-center justify-center">
+                        <i data-lucide="shield-check" class="w-4 h-4"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-base font-bold text-warm-900">我的帳號與資料備份</h3>
+                        <p class="text-xs text-warm-600">雙 ID 憑證管理與 JSON 匯出／匯入</p>
+                    </div>
+                </div>
+                <button onclick="closeAccountModal()" class="p-2 rounded-lg text-warm-600 hover:bg-warm-200 transition-colors">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="p-5 overflow-y-auto space-y-6">
+                <!-- 個人顯示設定 -->
+                <div class="space-y-4">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-warm-600">個人顯示設定</h4>
+                    <div class="flex items-center gap-4">
+                        <div id="modal-preview-avatar" class="w-14 h-14 rounded-2xl flex items-center justify-center text-white text-2xl font-bold shadow-sm shrink-0">我</div>
+                        <div class="flex-1">
+                            <label class="block text-xs font-semibold text-warm-800 mb-1">我的暱稱</label>
+                            <input id="account-nickname-input" type="text" maxlength="20" class="w-full px-3.5 py-2 rounded-xl bg-warm-50 border border-warm-200 text-sm font-semibold text-warm-900 focus:outline-none focus:border-brand-500">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-warm-800 mb-2">代表色</label>
+                        <div class="flex items-center gap-2.5 flex-wrap" id="modal-color-picker"></div>
+                    </div>
+                    <button onclick="saveAccountProfile()" class="w-full py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold shadow-sm transition-colors">
+                        儲存暱稱與代表色
+                    </button>
+                </div>
+
+                <hr class="border-warm-100">
+
+                <!-- 雙 ID 憑證 -->
+                <div class="space-y-3">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-warm-600">雙 ID 憑證資訊</h4>
+                    <div class="p-3 rounded-xl bg-warm-50 border border-warm-200">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-xs font-bold text-warm-800 flex items-center gap-1.5">
+                                <i data-lucide="globe" class="w-3.5 h-3.5 text-emerald-600"></i>
+                                公開 ID（author_public_id）
+                            </span>
+                            <span class="text-[11px] text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full font-medium">大家看得到</span>
+                        </div>
+                        <div id="account-public-id" class="font-mono text-xs sm:text-sm text-warm-900 font-semibold break-all">pub_xxxxxx</div>
+                    </div>
+
+                    <div class="p-3.5 rounded-xl bg-amberwarm-50 border border-amberwarm-200 space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold text-amberwarm-600 flex items-center gap-1.5">
+                                <i data-lucide="lock" class="w-3.5 h-3.5"></i>
+                                私密恢復碼（secret_token）
+                            </span>
+                            <span class="text-[11px] text-red-700 bg-red-50 px-2 py-0.5 rounded-full font-semibold">請勿外洩</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <input id="account-secret-token" type="password" readonly class="flex-1 px-3 py-2 rounded-lg bg-white border border-amberwarm-200 font-mono text-xs text-warm-900 focus:outline-none">
+                            <button onclick="toggleSecretVisibility()" class="p-2 rounded-lg bg-white border border-amberwarm-200 text-warm-700 hover:bg-warm-50" title="顯示/隱藏">
+                                <i id="secret-eye-icon" data-lucide="eye" class="w-4 h-4"></i>
+                            </button>
+                            <button onclick="copySecretToken()" class="px-3 py-2 rounded-lg bg-amberwarm-500 hover:bg-amberwarm-600 text-white text-xs font-semibold flex items-center gap-1 shrink-0 transition-colors">
+                                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                                <span>複製</span>
+                            </button>
+                        </div>
+                        <p class="text-[11px] text-warm-700 leading-relaxed">
+                            這串高強度亂碼等同你的帳號密碼，換手機或清除瀏覽器前請先複製備份。
+                        </p>
+                    </div>
+                </div>
+
+                <hr class="border-warm-100">
+
+                <!-- 備份與還原 (JSON) -->
+                <div class="space-y-3">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-warm-600">客廳資料備份（JSON）</h4>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <button onclick="exportBackupJSON()" class="px-4 py-2.5 rounded-xl bg-warm-100 hover:bg-warm-200 text-warm-800 text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition-colors">
+                            <i data-lucide="download" class="w-4 h-4"></i>
+                            <span>匯出備份檔</span>
+                        </button>
+                        <label class="px-4 py-2.5 rounded-xl bg-warm-100 hover:bg-warm-200 text-warm-800 text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer transition-colors">
+                            <i data-lucide="upload" class="w-4 h-4"></i>
+                            <span>匯入備份檔</span>
+                            <input type="file" accept=".json,application/json" onchange="importBackupJSON(event)" class="hidden">
+                        </label>
+                    </div>
+                </div>
+
+                <hr class="border-warm-100">
+
+                <!-- 登出 / 清除資料 -->
+                <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+                    <button onclick="logoutToAuthScreen()" class="px-4 py-2 rounded-xl border border-warm-200 text-warm-700 hover:bg-warm-100 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors">
+                        <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+                        <span>登出（返回迎賓頁）</span>
+                    </button>
+                    <div class="flex items-center gap-3">
+                        <button onclick="clearDemoPostsOnly()" class="text-xs text-warm-600 hover:text-amberwarm-600 underline underline-offset-2">
+                            清空示範貼文
+                        </button>
+                        <button onclick="openConfirmResetModal()" class="text-xs text-red-600 hover:text-red-700 underline underline-offset-2">
+                            重置全部資料
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal D：自訂確認視窗（取代 confirm） -->
+    <div id="confirm-modal" class="fixed inset-0 z-[70] hidden items-center justify-center p-4 bg-warm-900/50 backdrop-blur-sm">
+        <div class="bg-white rounded-2xl border border-warm-200 shadow-2xl w-full max-w-sm p-5 space-y-4">
+            <h3 id="confirm-title" class="text-base font-bold text-warm-900">請確認操作</h3>
+            <p id="confirm-desc" class="text-sm text-warm-700 leading-relaxed">確定要執行這個動作嗎？</p>
+            <div class="flex items-center justify-end gap-2 pt-1">
+                <button onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl bg-warm-100 hover:bg-warm-200 text-warm-800 text-sm font-semibold">取消</button>
+                <button id="confirm-ok-btn" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-semibold">確定</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast 通知訊息 -->
+    <div id="toast" class="fixed bottom-20 sm:bottom-6 left-1/2 -translate-x-1/2 z-[80] pointer-events-none opacity-0 translate-y-3 transition-all duration-300">
+        <div class="px-4 py-2.5 rounded-full bg-warm-900 text-white text-sm font-medium shadow-xl flex items-center gap-2 whitespace-nowrap">
+            <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+            <span id="toast-message">已完成</span>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. 常數與狀態管理
+        // ==========================================
+        const STORAGE_KEYS = {
+            POSTS: 'cwlr_prod_posts_v1',
+            ACCOUNTS: 'cwlr_prod_accounts_v1',
+            CURRENT_TOKEN: 'cwlr_prod_current_token_v1',
+            LIKED_POSTS: 'cwlr_prod_liked_v1'
+        };
+
+        const AVATAR_COLORS = [
+            '#4F46E5', '#D97706', '#059669', '#E11D48',
+            '#0284C7', '#7C3AED', '#EA580C', '#475569'
+        ];
+
+        let state = {
+            posts: [],
+            accounts: [],
+            currentAccount: null,
+            likedPostIds: new Set(),
+            currentView: 'feed',
+            currentFilter: 'all',
+            searchQuery: '',
+            composerType: 'root',
+            viewingProfilePublicId: null,
+            remixTargetPost: null,
+            editingPostId: null,
+            selectedColor: AVATAR_COLORS[0],
+            authSelectedColor: AVATAR_COLORS[2]
+        };
+
+        let confirmCallback = null;
+
+        // ==========================================
+        // 2. 密碼學安全的雙 ID 產生器 (CSPRNG)
+        // ==========================================
+        function generateSecureHex(bytesLen) {
+            const arr = new Uint8Array(bytesLen);
+            if (window.crypto && typeof window.crypto.getRandomValues === 'function') {
+                window.crypto.getRandomValues(arr);
+            } else {
+                for (let i = 0; i < bytesLen; i++) arr[i] = Math.floor(Math.random() * 256);
+            }
+            return Array.from(arr, b => b.toString(16).padStart(2, '0')).join('');
+        }
+
+        function generateUUID() {
+            if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+                return window.crypto.randomUUID();
+            }
+            return generateSecureHex(16);
+        }
+
+        function generatePublicId() {
+            return 'pub_' + generateSecureHex(4); // 例如 pub_a1b2c3d4
+        }
+
+        function generateSecretToken() {
+            // 至少 24 碼以上高強度亂碼 (sec_ + 32 hex chars)
+            return 'sec_' + generateSecureHex(16);
+        }
+
+        // ==========================================
+        // 3. 預設示範資料（林媽媽、阿哲、小晴）
+        // ==========================================
+        function getDefaultSeedData() {
+            const now = Date.now();
+            const minsAgo = (m) => new Date(now - m * 60000).toISOString();
+            const hoursAgo = (h) => new Date(now - h * 3600000).toISOString();
+            const daysAgo = (d) => new Date(now - d * 86400000).toISOString();
+
+            const accounts = [
+                {
+                    public_id: 'pub_mom8812a',
+                    secret_token: 'sec_demo_mom_01a2b3c4d5e6f7a8b9c0',
+                    nickname: '林媽媽',
+                    color: '#EA580C'
+                },
+                {
+                    public_id: 'pub_bro4409c',
+                    secret_token: 'sec_demo_bro_09x8y7z6w5v4u3t2s1r0',
+                    nickname: '阿哲（愛寫科幻）',
+                    color: '#4F46E5'
+                },
+                {
+                    public_id: 'pub_sis7731f',
+                    secret_token: 'sec_demo_sis_11m2n3p4q5r6s7t8u9v0',
+                    nickname: '小晴',
+                    color: '#E11D48'
+                }
+            ];
+
+            const posts = [
+                {
+                    id: 'post_demo_101',
+                    is_demo: true,
+                    author_public_id: 'pub_mom8812a',
+                    author_nickname: '林媽媽',
+                    author_color: '#EA580C',
+                    type: 'root',
+                    title: '週末去公園走走，順手煮了一鍋白蘿蔔味噌湯',
+                    content: '今天風有點涼，早上在公園走了兩圈，看到桂花開得很香。\n回家順路去市場買了很甜的白蘿蔔和板豆腐，熬了一鍋暖暖的味噌湯，配上一點蔥花剛剛好。\n\n雖然大家平常都在忙工作，但只要想到回家有一鍋熱湯可以喝，心情就會變很好。週末有空記得回來吃飯喔！',
+                    parent_id: null,
+                    parent_author_public_id: null,
+                    parent_author_nickname: null,
+                    parent_title: null,
+                    tags: ['家庭生活', '家常料理', '週末日常'],
+                    created_at: daysAgo(1),
+                    likes: 12
+                },
+                {
+                    id: 'post_demo_102',
+                    is_demo: true,
+                    author_public_id: 'pub_bro4409c',
+                    author_nickname: '阿哲（愛寫科幻）',
+                    author_color: '#4F46E5',
+                    type: 'root',
+                    title: '〈凌晨三點的記憶備份站〉第一章：遺失的茶杯',
+                    content: '西元 2084 年，台北的雨帶著淡淡的金屬味。\n我推開「記憶備份站」的玻璃門，櫃檯後的 AI 店員沒有問我的名字，只是遞給我一只裂了縫的陶瓷茶杯。\n\n「這是您昨天要求封存的記憶。」AI 輕聲說道，「但系統發現裡面有一段沒有標記時間的笑聲，請問要一併刪除嗎？」\n\n我盯著茶杯裡微弱的倒影，突然想不起那個笑聲是誰的。',
+                    parent_id: null,
+                    parent_author_public_id: null,
+                    parent_author_nickname: null,
+                    parent_title: null,
+                    tags: ['AI寫作', '科幻短篇', '原創故事'],
+                    created_at: hoursAgo(14),
+                    likes: 9
+                },
+                {
+                    id: 'post_demo_103',
+                    is_demo: true,
+                    author_public_id: 'pub_sis7731f',
+                    author_nickname: '小晴',
+                    author_color: '#E11D48',
+                    type: 'remix',
+                    title: '〈凌晨三點的記憶備份站〉番外：其實那是媽媽的桂花茶！',
+                    content: '（接續阿哲的開頭，改用比較輕鬆的家庭視角改寫～）\n\n西元 2084 年，台北的雨帶著淡淡的桂花味。\n我推開「記憶備份站」的玻璃門，櫃檯後的 AI 店員遞給我一只裂了縫的陶瓷茶杯，語氣突然變得跟我媽一模一樣：\n\n「都凌晨三點了還在外面晃！這杯湯喝完趕快回家睡覺，還想刪除什麼笑聲？那是你上週在家笑到差點噴飯的紀錄啦！」\n\n我瞬間清醒，這 AI 絕對被我媽偷偷灌入語音包了。',
+                    parent_id: 'post_demo_102',
+                    parent_author_public_id: 'pub_bro4409c',
+                    parent_author_nickname: '阿哲（愛寫科幻）',
+                    parent_title: '〈凌晨三點的記憶備份站〉第一章：遺失的茶杯',
+                    tags: ['改編', '番外篇', '幽默家庭'],
+                    created_at: hoursAgo(6),
+                    likes: 15
+                },
+                {
+                    id: 'post_demo_104',
+                    is_demo: true,
+                    author_public_id: 'pub_sis7731f',
+                    author_nickname: '小晴',
+                    author_color: '#E11D48',
+                    type: 'comment',
+                    title: '',
+                    content: '這週六我會回家吃飯～媽我也要多喝兩碗味噌湯！',
+                    parent_id: 'post_demo_101',
+                    parent_author_public_id: 'pub_mom8812a',
+                    parent_author_nickname: '林媽媽',
+                    parent_title: '週末去公園走走，順手煮了一鍋白蘿蔔味噌湯',
+                    tags: [],
+                    created_at: hoursAgo(4),
+                    likes: 4
+                },
+                {
+                    id: 'post_demo_105',
+                    is_demo: true,
+                    author_public_id: 'pub_bro4409c',
+                    author_nickname: '阿哲（愛寫科幻）',
+                    author_color: '#4F46E5',
+                    type: 'comment',
+                    title: '',
+                    content: '笑死，小晴這個改編版本比我的原作還溫馨耶，我下次真的把桂花茶寫進第二章好了 😂',
+                    parent_id: 'post_demo_103',
+                    parent_author_public_id: 'pub_sis7731f',
+                    parent_author_nickname: '小晴',
+                    parent_title: '〈凌晨三點的記憶備份站〉番外：其實那是媽媽的桂花茶！',
+                    tags: [],
+                    created_at: minsAgo(42),
+                    likes: 6
+                }
+            ];
+
+            return { accounts, posts };
+        }
+
+        // ==========================================
+        // 4. 初始化與 LocalStorage
+        // ==========================================
+        function saveStateToStorage() {
+            localStorage.setItem(STORAGE_KEYS.POSTS, JSON.stringify(state.posts));
+            localStorage.setItem(STORAGE_KEYS.ACCOUNTS, JSON.stringify(state.accounts));
+            if (state.currentAccount) {
+                localStorage.setItem(STORAGE_KEYS.CURRENT_TOKEN, state.currentAccount.secret_token);
+            } else {
+                localStorage.removeItem(STORAGE_KEYS.CURRENT_TOKEN);
+            }
+            localStorage.setItem(STORAGE_KEYS.LIKED_POSTS, JSON.stringify(Array.from(state.likedPostIds)));
+        }
+
+        function initApp() {
+            try {
+                const savedPosts = JSON.parse(localStorage.getItem(STORAGE_KEYS.POSTS));
+                const savedAccounts = JSON.parse(localStorage.getItem(STORAGE_KEYS.ACCOUNTS));
+                const savedToken = localStorage.getItem(STORAGE_KEYS.CURRENT_TOKEN);
+                const savedLikes = JSON.parse(localStorage.getItem(STORAGE_KEYS.LIKED_POSTS));
+
+                if (Array.isArray(savedPosts) && Array.isArray(savedAccounts) && savedAccounts.length > 0) {
+                    state.posts = savedPosts;
+                    state.accounts = savedAccounts;
+                } else {
+                    const seed = getDefaultSeedData();
+                    state.accounts = seed.accounts;
+                    state.posts = seed.posts;
+                }
+
+                if (Array.isArray(savedLikes)) {
+                    state.likedPostIds = new Set(savedLikes);
+                }
+
+                state.currentAccount = state.accounts.find(a => a.secret_token === savedToken) || null;
+            } catch (err) {
+                console.error('載入資料失敗，重置為示範資料', err);
+                const seed = getDefaultSeedData();
+                state.accounts = seed.accounts;
+                state.posts = seed.posts;
+                state.currentAccount = null;
+            }
+
+            if (state.currentAccount) {
+                enterAppShell();
+            } else {
+                showAuthScreen();
+            }
+            lucide.createIcons();
+        }
+
+        function showAuthScreen() {
+            document.getElementById('view-auth').classList.remove('hidden');
+            document.getElementById('app-shell').classList.add('hidden');
+            renderAuthColorPicker();
+            renderAuthDemoAccounts();
+            lucide.createIcons();
+        }
+
+        function enterAppShell() {
+            document.getElementById('view-auth').classList.add('hidden');
+            document.getElementById('app-shell').classList.remove('hidden');
+            renderHeaderAndComposer();
+            renderFilterButtons();
+            renderFeed();
+            updateNavHighlight();
+            lucide.createIcons();
+        }
+
+        // ==========================================
+        // 5. 迎賓／登入畫面邏輯
+        // ==========================================
+        function switchAuthTab(tab) {
+            const tabNew = document.getElementById('auth-tab-new');
+            const tabRestore = document.getElementById('auth-tab-restore');
+            const formNew = document.getElementById('auth-form-new');
+            const formRestore = document.getElementById('auth-form-restore');
+
+            if (tab === 'new') {
+                tabNew.className = 'py-2.5 rounded-xl text-sm font-bold transition-all bg-white text-brand-600 shadow-sm';
+                tabRestore.className = 'py-2.5 rounded-xl text-sm font-bold transition-all text-warm-600 hover:text-warm-900';
+                formNew.classList.remove('hidden');
+                formRestore.classList.add('hidden');
+            } else {
+                tabRestore.className = 'py-2.5 rounded-xl text-sm font-bold transition-all bg-white text-brand-600 shadow-sm';
+                tabNew.className = 'py-2.5 rounded-xl text-sm font-bold transition-all text-warm-600 hover:text-warm-900';
+                formRestore.classList.remove('hidden');
+                formNew.classList.add('hidden');
+            }
+        }
+
+        function renderAuthColorPicker() {
+            const container = document.getElementById('auth-color-picker');
+            container.innerHTML = AVATAR_COLORS.map(c => `
+                <button type="button" onclick="selectAuthColor('${c}')" class="w-8 h-8 rounded-full transition-transform ${state.authSelectedColor === c ? 'ring-2 ring-offset-2 ring-brand-600 scale-110' : 'hover:scale-105'}" style="background-color:${c}"></button>
+            `).join('');
+        }
+
+        function selectAuthColor(color) {
+            state.authSelectedColor = color;
+            renderAuthColorPicker();
+        }
+
+        function renderAuthDemoAccounts() {
+            const container = document.getElementById('auth-demo-accounts');
+            const demoAccs = state.accounts.slice(0, 3);
+            container.innerHTML = demoAccs.map(acc => `
+                <button type="button" onclick="loginWithToken('${acc.secret_token}')" class="px-3 py-1.5 rounded-xl bg-warm-50 hover:bg-warm-100 border border-warm-200 text-xs font-semibold text-warm-800 flex items-center gap-1.5 transition-colors">
+                    <span class="w-2.5 h-2.5 rounded-full" style="background-color:${acc.color}"></span>
+                    <span>${escapeHTML(acc.nickname)}</span>
+                </button>
+            `).join('');
+        }
+
+        function handleCreateAccount(e) {
+            e.preventDefault();
+            const nickname = document.getElementById('auth-nickname-input').value.trim();
+            if (!nickname) return;
+
+            const newAcc = {
+                public_id: generatePublicId(),
+                secret_token: generateSecretToken(),
+                nickname: nickname,
+                color: state.authSelectedColor
+            };
+
+            state.accounts.push(newAcc);
+            state.currentAccount = newAcc;
+            saveStateToStorage();
+            enterAppShell();
+            showToast(`歡迎回家，${nickname}！已為你建立專屬雙 ID 憑證`);
+        }
+
+        function handleRestoreAccount(e) {
+            e.preventDefault();
+            const token = document.getElementById('auth-restore-token').value.trim();
+            if (!token) return;
+            loginWithToken(token);
+        }
+
+        function loginWithToken(token) {
+            const found = state.accounts.find(a => a.secret_token === token);
+            if (!found) {
+                showToast('找不到對應此恢復碼的身分，請確認是否輸入正確');
+                return;
+            }
+            state.currentAccount = found;
+            saveStateToStorage();
+            enterAppShell();
+            showToast(`歡迎回來，${found.nickname}！`);
+        }
+
+        function logoutToAuthScreen() {
+            state.currentAccount = null;
+            localStorage.removeItem(STORAGE_KEYS.CURRENT_TOKEN);
+            closeAccountModal();
+            showAuthScreen();
+            showToast('已安全登出，隨時可用恢復碼重新進入');
+        }
+
+        // ==========================================
+        // 6. UI 輔助函式
+        // ==========================================
+        function getInitialChar(name) {
+            return name ? name.trim().charAt(0).toUpperCase() : '我';
+        }
+
+        function formatRelativeTime(isoString) {
+            const diffMs = Date.now() - new Date(isoString).getTime();
+            const diffMin = Math.floor(diffMs / 60000);
+            if (diffMin < 1) return '剛剛';
+            if (diffMin < 60) return `${diffMin} 分鐘前`;
+            const diffHr = Math.floor(diffMin / 60);
+            if (diffHr < 24) return `${diffHr} 小時前`;
+            const diffDay = Math.floor(diffHr / 24);
+            if (diffDay < 7) return `${diffDay} 天前`;
+            return new Date(isoString).toLocaleDateString('zh-TW', { month: 'short', day: 'numeric' });
+        }
+
+        function escapeHTML(str) {
+            if (!str) return '';
+            return str.replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m]);
+        }
+
+        function parseTags(str) {
+            if (!str) return [];
+            return str.split(/[\s,，#]+/).map(t => t.trim()).filter(Boolean).slice(0, 5);
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-message').textContent = msg;
+            toast.classList.remove('opacity-0', 'translate-y-3');
+            toast.classList.add('opacity-100', 'translate-y-0');
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-3');
+                toast.classList.remove('opacity-100', 'translate-y-0');
+            }, 2800);
+        }
+
+        function openConfirmModal(title, desc, onConfirm) {
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-desc').textContent = desc;
+            confirmCallback = onConfirm;
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeConfirmModal() {
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            confirmCallback = null;
+        }
+
+        document.getElementById('confirm-ok-btn').addEventListener('click', () => {
+            if (typeof confirmCallback === 'function') confirmCallback();
+            closeConfirmModal();
+        });
+
+        function renderHeaderAndComposer() {
+            const acc = state.currentAccount;
+            if (!acc) return;
+            const char = getInitialChar(acc.nickname);
+
+            const hAv = document.getElementById('header-avatar');
+            hAv.style.backgroundColor = acc.color;
+            hAv.textContent = char;
+            document.getElementById('header-nickname').textContent = acc.nickname;
+
+            const cAv = document.getElementById('composer-avatar');
+            cAv.style.backgroundColor = acc.color;
+            cAv.textContent = char;
+            document.getElementById('composer-nickname').textContent = acc.nickname;
+        }
+
+        function updateNavHighlight() {
+            const navFeed = document.getElementById('nav-feed');
+            const navProfile = document.getElementById('nav-profile');
+            const mFeed = document.getElementById('m-nav-feed');
+            const mProfile = document.getElementById('m-nav-profile');
+
+            if (state.currentView === 'feed') {
+                navFeed.className = 'px-4 py-1.5 rounded-lg text-sm font-semibold transition-all flex items-center gap-1.5 bg-white text-brand-600 shadow-sm';
+                navProfile.className = 'px-4 py-1.5 rounded-lg text-sm font-semibold transition-all flex items-center gap-1.5 text-warm-600 hover:text-warm-900';
+                mFeed.className = 'flex-1 flex flex-col items-center justify-center gap-1 py-1 text-brand-600';
+                mProfile.className = 'flex-1 flex flex-col items-center justify-center gap-1 py-1 text-warm-600';
+            } else {
+                navProfile.className = 'px-4 py-1.5 rounded-lg text-sm font-semibold transition-all flex items-center gap-1.5 bg-white text-brand-600 shadow-sm';
+                navFeed.className = 'px-4 py-1.5 rounded-lg text-sm font-semibold transition-all flex items-center gap-1.5 text-warm-600 hover:text-warm-900';
+                mProfile.className = 'flex-1 flex flex-col items-center justify-center gap-1 py-1 text-brand-600';
+                mFeed.className = 'flex-1 flex flex-col items-center justify-center gap-1 py-1 text-warm-600';
+            }
+        }
+
+        // ==========================================
+        // 7. 視圖切換、篩選與搜尋
+        // ==========================================
+        function switchView(viewName) {
+            state.currentView = viewName;
+            document.getElementById('view-feed').classList.toggle('hidden', viewName !== 'feed');
+            document.getElementById('view-profile').classList.toggle('hidden', viewName !== 'profile');
+            updateNavHighlight();
+            if (viewName === 'feed') renderFeed();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function openMyProfile() {
+            openUserProfile(state.currentAccount.public_id);
+        }
+
+        function openUserProfile(publicId) {
+            state.viewingProfilePublicId = publicId;
+            state.currentView = 'profile';
+            document.getElementById('view-feed').classList.add('hidden');
+            document.getElementById('view-profile').classList.remove('hidden');
+            updateNavHighlight();
+            renderProfileView(publicId);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function setFilter(filter) {
+            state.currentFilter = filter;
+            renderFilterButtons();
+            renderFeed();
+        }
+
+        function handleSearchInput() {
+            state.searchQuery = document.getElementById('search-input').value.trim().toLowerCase();
+            renderFeed();
+        }
+
+        function renderFilterButtons() {
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                const isActive = btn.dataset.filter === state.currentFilter;
+                btn.className = isActive
+                    ? 'filter-btn px-4 py-2 rounded-full text-sm font-semibold transition-all whitespace-nowrap bg-brand-600 text-white shadow-sm'
+                    : 'filter-btn px-4 py-2 rounded-full text-sm font-semibold transition-all whitespace-nowrap bg-white text-warm-700 border border-warm-200 hover:bg-warm-100';
+            });
+        }
+
+        function setComposerType(type) {
+            state.composerType = type;
+            const tabRoot = document.getElementById('composer-tab-root');
+            const tabComm = document.getElementById('composer-tab-comment');
+            const titleWrap = document.getElementById('composer-title-wrap');
+            const contentInput = document.getElementById('post-content');
+
+            if (type === 'root') {
+                tabRoot.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white text-brand-600 shadow-sm';
+                tabComm.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-warm-600 hover:text-warm-900';
+                titleWrap.classList.remove('hidden');
+                contentInput.placeholder = '寫下你的想法、生活點滴，或和 AI 一起共創的故事...';
+            } else {
+                tabComm.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white text-brand-600 shadow-sm';
+                tabRoot.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-warm-600 hover:text-warm-900';
+                titleWrap.classList.add('hidden');
+                contentInput.placeholder = '發佈一則簡短的生活動態、心情小語...';
+            }
+        }
+
+        // ==========================================
+        // 8. 渲染貼文卡片、動態牆與個人主頁
+        // ==========================================
+        function isPostOwnedByCurrentUser(post) {
+            if (!state.currentAccount) return false;
+            return post.author_public_id === state.currentAccount.public_id;
+        }
+
+        function buildPostCardHTML(post, options = { showReplies: true }) {
+            const isLiked = state.likedPostIds.has(post.id);
+            const isOwner = isPostOwnedByCurrentUser(post);
+            const authorChar = getInitialChar(post.author_nickname);
+
+            let typeBadge = '';
+            if (post.type === 'root') {
+                typeBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-xs font-semibold">📝 原創文章</span>`;
+            } else if (post.type === 'remix') {
+                typeBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amberwarm-100 text-amberwarm-600 text-xs font-semibold">🔄 改編作品</span>`;
+            } else {
+                typeBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-warm-100 text-warm-700 text-xs font-semibold">💬 短動態</span>`;
+            }
+
+            let parentBanner = '';
+            if (post.parent_id && post.type === 'remix') {
+                parentBanner = `
+                    <button onclick="jumpToPost('${post.parent_id}')" class="w-full text-left mb-3 px-3.5 py-2 rounded-xl bg-amberwarm-50 hover:bg-amberwarm-100 border border-amberwarm-200/80 text-xs sm:text-sm text-amberwarm-600 font-medium flex items-center gap-2 transition-colors">
+                        <i data-lucide="git-fork" class="w-3.5 h-3.5 shrink-0"></i>
+                        <span class="truncate">改編自 <strong>@${escapeHTML(post.parent_author_nickname || '家人')}</strong> 的〈${escapeHTML(post.parent_title || '貼文')}〉</span>
+                    </button>
+                `;
+            } else if (post.parent_id && post.type === 'comment') {
+                parentBanner = `
+                    <button onclick="jumpToPost('${post.parent_id}')" class="w-full text-left mb-3 px-3.5 py-2 rounded-xl bg-warm-50 hover:bg-warm-100 border border-warm-200 text-xs text-warm-600 font-medium flex items-center gap-2 transition-colors">
+                        <i data-lucide="corner-up-left" class="w-3.5 h-3.5 shrink-0"></i>
+                        <span class="truncate">回應 <strong>@${escapeHTML(post.parent_author_nickname || '家人')}</strong> 的〈${escapeHTML(post.parent_title || '動態')}〉</span>
+                    </button>
+                `;
+            }
+
+            const tagsHTML = (post.tags && post.tags.length > 0)
+                ? `<div class="flex flex-wrap gap-1.5 mt-3">${post.tags.map(t => `<span class="px-2.5 py-0.5 rounded-full bg-warm-100 text-warm-600 text-xs font-medium">#${escapeHTML(t)}</span>`).join('')}</div>`
+                : '';
+
+            const ownerActions = isOwner ? `
+                <button onclick="openEditModal('${post.id}')" class="p-1.5 rounded-lg text-warm-600 hover:bg-warm-100 hover:text-brand-600 transition-colors" title="編輯">
+                    <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                </button>
+                <button onclick="confirmDeletePost('${post.id}')" class="p-1.5 rounded-lg text-warm-600 hover:bg-red-50 hover:text-red-600 transition-colors" title="刪除">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                </button>
+            ` : '';
+
+            let repliesHTML = '';
+            if (options.showReplies && post.type !== 'comment') {
+                const replies = state.posts
+                    .filter(p => p.parent_id === post.id && p.type === 'comment')
+                    .sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+
+                const replyItems = replies.map(r => `
+                    <div class="flex items-start gap-2.5 p-3 rounded-xl bg-warm-50 border border-warm-100">
+                        <button onclick="openUserProfile('${r.author_public_id}')" class="w-7 h-7 rounded-full flex items-center justify-center text-white text-xs font-bold shrink-0 shadow-sm" style="background-color:${r.author_color}">
+                            ${escapeHTML(getInitialChar(r.author_nickname))}
+                        </button>
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center justify-between gap-2">
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <button onclick="openUserProfile('${r.author_public_id}')" class="text-xs font-bold text-warm-900 hover:text-brand-600">${escapeHTML(r.author_nickname)}</button>
+                                    <span class="text-[11px] text-warm-600">${formatRelativeTime(r.created_at)}</span>
+                                </div>
+                                ${isPostOwnedByCurrentUser(r) ? `<button onclick="confirmDeletePost('${r.id}')" class="text-warm-500 hover:text-red-600" title="刪除回應"><i data-lucide="trash-2" class="w-3 h-3"></i></button>` : ''}
+                            </div>
+                            <p class="text-xs sm:text-sm text-warm-800 mt-1 leading-relaxed whitespace-pre-wrap break-words">${escapeHTML(r.content)}</p>
+                        </div>
+                    </div>
+                `).join('');
+
+                repliesHTML = `
+                    <div class="mt-4 pt-4 border-t border-warm-100 space-y-2.5 ${replies.length === 0 ? 'hidden' : ''}">
+                        ${replyItems}
+                    </div>
+                    <form id="inline-reply-form-${post.id}" onsubmit="handleInlineReply(event, '${post.id}')" class="hidden mt-3 pt-3 border-t border-warm-100 flex items-center gap-2">
+                        <input id="inline-reply-input-${post.id}" type="text" required placeholder="寫一則溫暖的短動態回應..." class="flex-1 px-3.5 py-2 rounded-xl bg-warm-50 border border-warm-200 text-xs sm:text-sm text-warm-900 focus:outline-none focus:border-brand-500">
+                        <button type="submit" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold shrink-0">發佈</button>
+                    </form>
+                `;
+            }
+
+            return `
+                <article id="post-card-${post.id}" class="bg-white rounded-2xl border border-warm-200 shadow-sm p-4 sm:p-6 transition-all hover:border-warm-300">
+                    ${parentBanner}
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <button onclick="openUserProfile('${post.author_public_id}')" class="w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center text-white text-base font-bold shrink-0 shadow-sm hover:scale-105 transition-transform" style="background-color:${post.author_color}">
+                                ${escapeHTML(authorChar)}
+                            </button>
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <button onclick="openUserProfile('${post.author_public_id}')" class="text-sm sm:text-base font-bold text-warm-900 hover:text-brand-600 truncate">${escapeHTML(post.author_nickname)}</button>
+                                    <span class="text-[11px] font-mono text-warm-600 bg-warm-100 px-1.5 py-0.5 rounded">${escapeHTML(post.author_public_id)}</span>
+                                </div>
+                                <div class="text-xs text-warm-600 mt-0.5">${formatRelativeTime(post.created_at)}</div>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1 shrink-0">
+                            ${typeBadge}
+                            ${ownerActions}
+                        </div>
+                    </div>
+
+                    <div class="mt-4 space-y-2">
+                        ${post.title ? `<h3 class="text-base sm:text-lg font-bold text-warm-900 leading-snug">${escapeHTML(post.title)}</h3>` : ''}
+                        <div class="text-sm sm:text-[15px] text-warm-800 leading-relaxed whitespace-pre-wrap break-words">${escapeHTML(post.content)}</div>
+                        ${tagsHTML}
+                    </div>
+
+                    <div class="mt-5 pt-3 border-t border-warm-100 flex items-center flex-wrap gap-2">
+                        <button onclick="toggleLike('${post.id}')" class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 transition-all ${isLiked ? 'bg-rose-50 text-rose-600 border border-rose-200' : 'bg-warm-50 text-warm-700 hover:bg-warm-100 border border-transparent'}">
+                            <i data-lucide="heart" class="w-4 h-4 ${isLiked ? 'fill-rose-500 text-rose-500' : ''}"></i>
+                            <span>${post.likes}</span>
+                        </button>
+
+                        ${post.type !== 'comment' ? `
+                            <button onclick="toggleReplyForm('${post.id}')" class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-warm-50 text-warm-700 hover:bg-warm-100 inline-flex items-center gap-1.5 transition-colors">
+                                <i data-lucide="message-circle" class="w-4 h-4"></i>
+                                <span>寫短動態回應</span>
+                            </button>
+                            <button onclick="openRemixModal('${post.id}')" class="px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-brand-50 text-brand-700 hover:bg-brand-100 inline-flex items-center gap-1.5 transition-colors ml-auto">
+                                <i data-lucide="git-fork" class="w-4 h-4"></i>
+                                <span>改編此篇</span>
+                            </button>
+                        ` : ''}
+                    </div>
+                    ${repliesHTML}
+                </article>
+            `;
+        }
+
+        function renderFeed() {
+            const listEl = document.getElementById('feed-list');
+            const q = state.searchQuery;
+
+            const filtered = state.posts
+                .filter(p => {
+                    if (state.currentFilter !== 'all' && p.type !== state.currentFilter) return false;
+                    if (!q) return true;
+                    const hay = `${p.title} ${p.content} ${p.author_nickname} ${(p.tags || []).join(' ')}`.toLowerCase();
+                    return hay.includes(q);
+                })
+                .sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+
+            document.getElementById('feed-count').textContent = `共 ${filtered.length} 則動態`;
+
+            if (filtered.length === 0) {
+                listEl.innerHTML = `
+                    <div class="bg-white rounded-2xl border border-warm-200 p-10 text-center space-y-2">
+                        <div class="text-3xl">☕</div>
+                        <p class="text-sm font-bold text-warm-800">找不到符合條件的動態</p>
+                        <p class="text-xs text-warm-600">換個關鍵字試試，或發佈第一篇文章吧！</p>
+                    </div>
+                `;
+                return;
+            }
+
+            listEl.innerHTML = filtered.map(p => buildPostCardHTML(p, { showReplies: true })).join('');
+            lucide.createIcons();
+        }
+
+        function renderProfileView(publicId) {
+            const userPosts = state.posts
+                .filter(p => p.author_public_id === publicId)
+                .sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+
+            const acc = state.accounts.find(a => a.public_id === publicId) || (userPosts[0] ? {
+                public_id: userPosts[0].author_public_id,
+                nickname: userPosts[0].author_nickname,
+                color: userPosts[0].author_color
+            } : { public_id: publicId, nickname: '未知家人', color: '#475569' });
+
+            const avatar = document.getElementById('profile-avatar');
+            avatar.style.backgroundColor = acc.color;
+            avatar.textContent = getInitialChar(acc.nickname);
+            document.getElementById('profile-nickname').textContent = acc.nickname;
+            document.getElementById('profile-public-id').textContent = acc.public_id;
+
+            const isSelf = state.currentAccount && state.currentAccount.public_id === publicId;
+            document.getElementById('profile-self-badge').classList.toggle('hidden', !isSelf);
+            document.getElementById('profile-edit-btn').classList.toggle('hidden', !isSelf);
+
+            document.getElementById('stat-root').textContent = userPosts.filter(p => p.type === 'root').length;
+            document.getElementById('stat-remix').textContent = userPosts.filter(p => p.type === 'remix').length;
+            document.getElementById('stat-likes').textContent = userPosts.reduce((sum, p) => sum + (p.likes || 0), 0);
+            document.getElementById('profile-posts-heading').textContent = `${acc.nickname} 的發佈紀錄（${userPosts.length}）`;
+
+            const listEl = document.getElementById('profile-posts-list');
+            listEl.innerHTML = userPosts.length === 0
+                ? `<div class="bg-white rounded-2xl border border-warm-200 p-8 text-center text-sm text-warm-600">還沒有發佈過任何作品喔！</div>`
+                : userPosts.map(p => buildPostCardHTML(p, { showReplies: true })).join('');
+            lucide.createIcons();
+        }
+
+        function jumpToPost(postId) {
+            if (state.currentView !== 'feed') switchView('feed');
+            if (state.currentFilter !== 'all' || state.searchQuery) {
+                state.currentFilter = 'all';
+                state.searchQuery = '';
+                document.getElementById('search-input').value = '';
+                renderFilterButtons();
+                renderFeed();
+            }
+            setTimeout(() => {
+                const el = document.getElementById(`post-card-${postId}`);
+                if (el) {
+                    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    el.classList.remove('highlight-post');
+                    void el.offsetWidth;
+                    el.classList.add('highlight-post');
+                }
+            }, 80);
+        }
+
+        // ==========================================
+        // 9. 發佈、改編、回應、編輯、刪除
+        // ==========================================
+        function handleQuickPost(e) {
+            e.preventDefault();
+            const titleEl = document.getElementById('post-title');
+            const contentEl = document.getElementById('post-content');
+            const tagsEl = document.getElementById('post-tags');
+
+            const content = contentEl.value.trim();
+            if (!content) return;
+
+            const isRoot = state.composerType === 'root';
+            const newPost = {
+                id: 'post_' + generateUUID().slice(0, 8),
+                is_demo: false,
+                author_public_id: state.currentAccount.public_id,
+                author_nickname: state.currentAccount.nickname,
+                author_color: state.currentAccount.color,
+                type: state.composerType,
+                title: isRoot ? (titleEl.value.trim() || '無標題隨筆') : '',
+                content: content,
+                parent_id: null,
+                parent_author_public_id: null,
+                parent_author_nickname: null,
+                parent_title: null,
+                tags: parseTags(tagsEl.value),
+                created_at: new Date().toISOString(),
+                likes: 0
+            };
+
+            state.posts.unshift(newPost);
+            saveStateToStorage();
+            titleEl.value = '';
+            contentEl.value = '';
+            tagsEl.value = '';
+            state.currentFilter = 'all';
+            renderFilterButtons();
+            renderFeed();
+            showToast(isRoot ? '原創文章已發佈到客廳！' : '短動態已發佈！');
+        }
+
+        function toggleLike(postId) {
+            const post = state.posts.find(p => p.id === postId);
+            if (!post) return;
+            if (state.likedPostIds.has(postId)) {
+                state.likedPostIds.delete(postId);
+                post.likes = Math.max(0, (post.likes || 0) - 1);
+            } else {
+                state.likedPostIds.add(postId);
+                post.likes = (post.likes || 0) + 1;
+            }
+            saveStateToStorage();
+            if (state.currentView === 'feed') renderFeed();
+            else renderProfileView(state.viewingProfilePublicId);
+        }
+
+        function toggleReplyForm(postId) {
+            const form = document.getElementById(`inline-reply-form-${postId}`);
+            if (!form) return;
+            form.classList.toggle('hidden');
+            if (!form.classList.contains('hidden')) document.getElementById(`inline-reply-input-${postId}`).focus();
+        }
+
+        function handleInlineReply(e, parentId) {
+            e.preventDefault();
+            const input = document.getElementById(`inline-reply-input-${parentId}`);
+            const text = input.value.trim();
+            if (!text) return;
+
+            const parentPost = state.posts.find(p => p.id === parentId);
+            if (!parentPost) return;
+
+            state.posts.push({
+                id: 'post_' + generateUUID().slice(0, 8),
+                is_demo: false,
+                author_public_id: state.currentAccount.public_id,
+                author_nickname: state.currentAccount.nickname,
+                author_color: state.currentAccount.color,
+                type: 'comment',
+                title: '',
+                content: text,
+                parent_id: parentPost.id,
+                parent_author_public_id: parentPost.author_public_id,
+                parent_author_nickname: parentPost.author_nickname,
+                parent_title: parentPost.title || parentPost.content.slice(0, 18) + '...',
+                tags: [],
+                created_at: new Date().toISOString(),
+                likes: 0
+            });
+
+            saveStateToStorage();
+            if (state.currentView === 'feed') renderFeed();
+            else renderProfileView(state.viewingProfilePublicId);
+            showToast('已發佈短動態回應！');
+        }
+
+        function openRemixModal(postId) {
+            const target = state.posts.find(p => p.id === postId);
+            if (!target) return;
+            state.remixTargetPost = target;
+            document.getElementById('remix-source-label').textContent = `改編自 @${target.author_nickname} 的作品`;
+            document.getElementById('remix-orig-title').textContent = target.title || '無標題作品';
+            document.getElementById('remix-orig-excerpt').textContent = target.content;
+            document.getElementById('remix-title').value = `${target.title || '作品'}（${state.currentAccount.nickname} 改編版）`;
+            document.getElementById('remix-content').value = target.content + '\n\n（在這裡接續你的改編或 AI 續寫...）';
+            document.getElementById('remix-tags').value = '改編 共創';
+            document.getElementById('remix-modal').classList.remove('hidden');
+            document.getElementById('remix-modal').classList.add('flex');
+        }
+
+        function closeRemixModal() {
+            document.getElementById('remix-modal').classList.add('hidden');
+            document.getElementById('remix-modal').classList.remove('flex');
+            state.remixTargetPost = null;
+        }
+
+        function handleRemixSubmit(e) {
+            e.preventDefault();
+            if (!state.remixTargetPost) return;
+            const title = document.getElementById('remix-title').value.trim();
+            const content = document.getElementById('remix-content').value.trim();
+            if (!title || !content) return;
+
+            state.posts.unshift({
+                id: 'post_' + generateUUID().slice(0, 8),
+                is_demo: false,
+                author_public_id: state.currentAccount.public_id,
+                author_nickname: state.currentAccount.nickname,
+                author_color: state.currentAccount.color,
+                type: 'remix',
+                title: title,
+                content: content,
+                parent_id: state.remixTargetPost.id,
+                parent_author_public_id: state.remixTargetPost.author_public_id,
+                parent_author_nickname: state.remixTargetPost.author_nickname,
+                parent_title: state.remixTargetPost.title || '無標題作品',
+                tags: parseTags(document.getElementById('remix-tags').value),
+                created_at: new Date().toISOString(),
+                likes: 0
+            });
+
+            saveStateToStorage();
+            closeRemixModal();
+            switchView('feed');
+            state.currentFilter = 'all';
+            renderFilterButtons();
+            renderFeed();
+            showToast('改編作品已發佈並連結原作！');
+        }
+
+        function openEditModal(postId) {
+            const post = state.posts.find(p => p.id === postId);
+            if (!post || !isPostOwnedByCurrentUser(post)) {
+                showToast('只能編輯自己發佈的文章喔！');
+                return;
+            }
+            state.editingPostId = postId;
+            const isComment = post.type === 'comment';
+            document.getElementById('edit-title-wrap').classList.toggle('hidden', isComment);
+            document.getElementById('edit-tags-wrap').classList.toggle('hidden', isComment);
+            document.getElementById('edit-title').value = post.title || '';
+            document.getElementById('edit-content').value = post.content || '';
+            document.getElementById('edit-tags').value = (post.tags || []).join(' ');
+            document.getElementById('edit-modal').classList.remove('hidden');
+            document.getElementById('edit-modal').classList.add('flex');
+        }
+
+        function closeEditModal() {
+            document.getElementById('edit-modal').classList.add('hidden');
+            document.getElementById('edit-modal').classList.remove('flex');
+            state.editingPostId = null;
+        }
+
+        function handleEditSubmit(e) {
+            e.preventDefault();
+            const post = state.posts.find(p => p.id === state.editingPostId);
+            if (!post || !isPostOwnedByCurrentUser(post)) return;
+
+            if (post.type !== 'comment') {
+                post.title = document.getElementById('edit-title').value.trim() || '無標題隨筆';
+                post.tags = parseTags(document.getElementById('edit-tags').value);
+            }
+            post.content = document.getElementById('edit-content').value.trim();
+
+            saveStateToStorage();
+            closeEditModal();
+            if (state.currentView === 'feed') renderFeed();
+            else renderProfileView(state.viewingProfilePublicId);
+            showToast('已儲存文章修改！');
+        }
+
+        function confirmDeletePost(postId) {
+            const post = state.posts.find(p => p.id === postId);
+            if (!post || !isPostOwnedByCurrentUser(post)) {
+                showToast('只能刪除自己發佈的內容喔！');
+                return;
+            }
+            openConfirmModal('確定刪除這則內容？', '刪除後將無法復原，底下的回應連結也可能會中斷。', () => {
+                state.posts = state.posts.filter(p => p.id !== postId);
+                saveStateToStorage();
+                if (state.currentView === 'feed') renderFeed();
+                else renderProfileView(state.viewingProfilePublicId);
+                showToast('已刪除貼文');
+            });
+        }
+
+        // ==========================================
+        // 10. 帳號管理、憑證複製、JSON 匯出/匯入
+        // ==========================================
+        function openAccountModal() {
+            const acc = state.currentAccount;
+            state.selectedColor = acc.color;
+            document.getElementById('account-nickname-input').value = acc.nickname;
+            document.getElementById('account-public-id').textContent = acc.public_id;
+            const secInput = document.getElementById('account-secret-token');
+            secInput.value = acc.secret_token;
+            secInput.type = 'password';
+            document.getElementById('secret-eye-icon').setAttribute('data-lucide', 'eye');
+            updateModalPreviewAvatar();
+            renderModalColorPicker();
+            document.getElementById('account-modal').classList.remove('hidden');
+            document.getElementById('account-modal').classList.add('flex');
+            lucide.createIcons();
+        }
+
+        function closeAccountModal() {
+            document.getElementById('account-modal').classList.add('hidden');
+            document.getElementById('account-modal').classList.remove('flex');
+        }
+
+        function updateModalPreviewAvatar() {
+            const name = document.getElementById('account-nickname-input').value || state.currentAccount.nickname;
+            const av = document.getElementById('modal-preview-avatar');
+            av.style.backgroundColor = state.selectedColor;
+            av.textContent = getInitialChar(name);
+        }
+
+        document.getElementById('account-nickname-input').addEventListener('input', updateModalPreviewAvatar);
+
+        function renderModalColorPicker() {
+            document.getElementById('modal-color-picker').innerHTML = AVATAR_COLORS.map(c => `
+                <button type="button" onclick="selectModalColor('${c}')" class="w-8 h-8 rounded-full transition-transform ${state.selectedColor === c ? 'ring-2 ring-offset-2 ring-brand-600 scale-110' : 'hover:scale-105'}" style="background-color:${c}"></button>
+            `).join('');
+        }
+
+        function selectModalColor(c) {
+            state.selectedColor = c;
+            updateModalPreviewAvatar();
+            renderModalColorPicker();
+        }
+
+        function saveAccountProfile() {
+            const newName = document.getElementById('account-nickname-input').value.trim();
+            if (!newName) return showToast('暱稱不能為空');
+            const pubId = state.currentAccount.public_id;
+            state.currentAccount.nickname = newName;
+            state.currentAccount.color = state.selectedColor;
+
+            const idx = state.accounts.findIndex(a => a.public_id === pubId);
+            if (idx !== -1) state.accounts[idx] = { ...state.currentAccount };
+            state.posts.forEach(p => {
+                if (p.author_public_id === pubId) {
+                    p.author_nickname = newName;
+                    p.author_color = state.selectedColor;
+                }
+            });
+
+            saveStateToStorage();
+            renderHeaderAndComposer();
+            if (state.currentView === 'feed') renderFeed();
+            else renderProfileView(state.viewingProfilePublicId);
+            closeAccountModal();
+            showToast('已更新個人資料！');
+        }
+
+        function toggleSecretVisibility() {
+            const input = document.getElementById('account-secret-token');
+            const icon = document.getElementById('secret-eye-icon');
+            const isPwd = input.type === 'password';
+            input.type = isPwd ? 'text' : 'password';
+            icon.setAttribute('data-lucide', isPwd ? 'eye-off' : 'eye');
+            lucide.createIcons();
+        }
+
+        function copySecretToken() {
+            const temp = document.createElement('textarea');
+            temp.value = state.currentAccount.secret_token;
+            document.body.appendChild(temp);
+            temp.select();
+            try {
+                document.execCommand('copy');
+                showToast('已複製私密恢復碼，請妥善保存！');
+            } catch (e) {
+                showToast('複製失敗，請手動選取複製');
+            }
+            document.body.removeChild(temp);
+        }
+
+        function exportBackupJSON() {
+            const payload = {
+                app: 'Co-Write Living Room',
+                exported_at: new Date().toISOString(),
+                accounts: state.accounts,
+                posts: state.posts
+            };
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `共筆客廳備份_${new Date().toISOString().slice(0, 10)}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('已匯出 JSON 備份檔！');
+        }
+
+        function importBackupJSON(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    if (!Array.isArray(data.posts) || !Array.isArray(data.accounts)) {
+                        throw new Error('格式不符');
+                    }
+                    state.accounts = data.accounts;
+                    state.posts = data.posts;
+                    // 若當前帳號仍存在於備份中則保留，否則維持不變或重新登入
+                    const stillExists = state.accounts.find(a => a.secret_token === state.currentAccount.secret_token);
+                    if (!stillExists) {
+                        state.accounts.push(state.currentAccount);
+                    }
+                    saveStateToStorage();
+                    renderHeaderAndComposer();
+                    renderFeed();
+                    closeAccountModal();
+                    showToast(`成功匯入 ${data.posts.length} 則動態備份！`);
+                } catch (err) {
+                    showToast('匯入失敗：請確認選擇的是正確的 JSON 備份檔');
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = '';
+        }
+
+        function clearDemoPostsOnly() {
+            openConfirmModal('清空示範貼文？', '這會移除系統預設的示範貼文（林媽媽、阿哲、小晴），但會保留你自己發佈的所有文章與帳號。', () => {
+                state.posts = state.posts.filter(p => !p.is_demo);
+                saveStateToStorage();
+                closeAccountModal();
+                renderFeed();
+                showToast('已清空示範貼文！');
+            });
+        }
+
+        function openConfirmResetModal() {
+            openConfirmModal('重置全部資料？', '這會清除本機所有文章與帳號並恢復初始狀態，建議先匯出 JSON 備份。', () => {
+                Object.values(STORAGE_KEYS).forEach(k => localStorage.removeItem(k));
+                closeAccountModal();
+                initApp();
+                showToast('已重置為初始狀態');
+            });
+        }
+
+        window.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
+```
