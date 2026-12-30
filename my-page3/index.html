@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>共筆客廳｜家人與 AI 寫作空間</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #f6f4ef;
+      --card: #ffffff;
+      --ink: #1f2933;
+      --muted: #616e7c;
+      --line: #e4e0d8;
+      --accent: #355c7d;
+      --accent-soft: #eaf1f6;
+      --warn-bg: #fff8e7;
+      --warn-line: #f0d58c;
+      --danger: #b42318;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Noto Sans TC", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.65;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(246, 244, 239, 0.94);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--line);
+    }
+    .nav {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .brand { font-weight: 700; font-size: 1.05rem; }
+    .badge {
+      font-size: 0.78rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      margin-left: 6px;
+    }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    main { max-width: 920px; margin: 20px auto 64px; padding: 0 16px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 18px;
+      margin-bottom: 14px;
+    }
+    .notice {
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-line);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 0.9rem;
+      margin-bottom: 14px;
+    }
+    input, textarea, select {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font: inherit;
+      background: #fff;
+      color: var(--ink);
+    }
+    textarea { min-height: 130px; resize: vertical; }
+    button {
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--ink);
+      border-radius: 10px;
+      padding: 8px 14px;
+      font: inherit;
+      cursor: pointer;
+    }
+    button.primary {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    button.danger { color: var(--danger); border-color: #f3c7c3; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .meta { font-size: 0.85rem; color: var(--muted); }
+    .avatar {
+      width: 34px; height: 34px; border-radius: 50%;
+      display: inline-flex; align-items: center; justify-content: center;
+      color: #fff; font-weight: 700; flex: 0 0 auto;
+    }
+    .post-head { display: flex; justify-content: space-between; gap: 10px; align-items: center; }
+    .remix-tag {
+      display: inline-block;
+      font-size: 0.82rem;
+      background: var(--accent-soft);
+      color: var(--accent);
+      padding: 3px 9px;
+      border-radius: 8px;
+      margin-bottom: 8px;
+    }
+    .archived-box {
+      background: #f8f9fa;
+      border: 1px dashed #cbd5e1;
+      border-radius: 10px;
+      padding: 12px;
+      color: var(--muted);
+    }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.45);
+      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal { width: 100%; max-width: 520px; background: #fff; border-radius: 14px; padding: 18px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 640px) { .grid-2 { grid-template-columns: 1fr; } }
+    code { background: #f1f5f9; padding: 2px 6px; border-radius: 6px; font-size: 0.85rem; word-break: break-all; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="nav">
+      <div class="row">
+        <span class="brand">共筆客廳</span>
+        <span id="modeBadge" class="badge">檢查連線中</span>
+      </div>
+      <div class="row">
+        <button onclick="switchView('feed')">動態牆</button>
+        <button onclick="switchView('mine')">我的主頁</button>
+        <button onclick="openAccountModal()">帳號／憑證</button>
+        <button onclick="exportJson()">匯出 JSON</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="notice">
+      <strong>安全提醒：</strong>本空間為私人共筆實驗，安全性有限；請勿張貼身分證字號、密碼或敏感個資，也請勿透過本平台處理金錢往來。每人每日上限 30,000 字、發文間隔 10 秒。
+    </div>
+
+    <section id="setupCard" class="card" style="display:none;">
+      <h2 style="margin-top:0;">建立你的客廳暱稱</h2>
+      <p class="meta">免註冊、免密碼。系統會為你產生公開 ID 與私密恢復碼（換手機可輸入恢復碼找回）。</p>
+      <div class="row">
+        <input id="initNickname" placeholder="輸入暱稱（例如：家裡老三、寫作實驗室）" maxlength="30" />
+        <button class="primary" onclick="createIdentity()">進入客廳</button>
+      </div>
+    </section>
+
+    <section id="composerCard" class="card">
+      <div class="post-head" style="margin-bottom:10px;">
+        <div>
+          <strong id="currentAuthorLabel">尚未建立身分</strong>
+          <span id="quotaLabel" class="meta" style="margin-left:8px;">今日已用 0 / 30,000 字</span>
+        </div>
+        <span id="cooldownLabel" class="meta"></span>
+      </div>
+
+      <div id="parentBanner" class="remix-tag" style="display:none;"></div>
+
+      <div class="grid-2" style="margin-bottom:10px;">
+        <select id="postType">
+          <option value="article">長文／小說章節</option>
+          <option value="remix">改編作（Remix）</option>
+          <option value="note">短動態／留言</option>
+        </select>
+        <input id="postTitle" placeholder="標題（短動態可留白）" maxlength="120" />
+      </div>
+
+      <textarea id="postContent" placeholder="寫下你的作品、改編段落，或對家人／AI 創作的短回應（單篇上限 30,000 字）..." oninput="updateCharCounter()"></textarea>
+      <div class="post-head" style="margin-top:10px;">
+        <span id="charCounter" class="meta">本次：0 / 30,000 字</span>
+        <div class="row">
+          <button id="cancelParentBtn" style="display:none;" onclick="clearParent()">取消改編/回覆</button>
+          <button id="publishBtn" class="primary" onclick="publishPost()">發布到客廳</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="grid-2">
+        <input id="searchInput" placeholder="搜尋暱稱、標題、摘要或內文..." oninput="renderPosts()" />
+        <select id="filterType" onchange="renderPosts()">
+          <option value="all">全部動態</option>
+          <option value="article">長文／小說</option>
+          <option value="remix">改編作</option>
+          <option value="note">短動態／留言</option>
+        </select>
+      </div>
+    </section>
+
+    <section id="feedList"></section>
+  </main>
+
+  <!-- 帳號與恢復碼視窗 -->
+  <div id="accountModal" class="modal-backdrop" onclick="if(event.target===this)closeAccountModal()">
+    <div class="modal">
+      <h3 style="margin-top:0;">帳號與憑證</h3>
+      <p class="meta">公開 ID：<code id="modalPublicId"></code></p>
+      <p class="meta">私密恢復碼（請妥善保存，勿貼給他人）：<code id="modalSecretToken"></code></p>
+      <div class="row" style="margin-bottom:12px;">
+        <input id="editNickname" placeholder="修改暱稱" maxlength="30" />
+        <button onclick="saveNickname()">儲存暱稱</button>
+      </div>
+      <hr style="border:0;border-top:1px solid var(--line);margin:14px 0;" />
+      <p class="meta">用恢復碼還原帳號（換裝置／無痕測試）：</p>
+      <div class="row">
+        <input id="restorePublicId" placeholder="貼上公開 ID" />
+        <input id="restoreSecretToken" placeholder="貼上私密恢復碼" />
+        <button class="primary" onclick="restoreIdentity()">還原</button>
+      </div>
+      <div style="text-align:right;margin-top:14px;">
+        <button onclick="closeAccountModal()">關閉</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 歸檔／刪除視窗 -->
+  <div id="archiveModal" class="modal-backdrop" onclick="if(event.target===this)closeArchiveModal()">
+    <div class="modal">
+      <h3 style="margin-top:0;">精簡歸檔或刪除貼文</h3>
+      <p class="meta">保留改編系譜不中斷；可精簡成摘要＋B站等外連，或僅留刪除日期提示。</p>
+      <label class="meta">摘要（最多 300 字）</label>
+      <textarea id="archiveSummary" style="min-height:80px;margin-bottom:10px;" maxlength="300"></textarea>
+      <label class="meta">外部平台連結（選填，僅支援 http/https）</label>
+      <input id="archiveUrl" placeholder="https://www.bilibili.com/..." style="margin-bottom:12px;" />
+      <div class="row" style="justify-content:space-between;">
+        <button class="danger" onclick="submitArchive('delete')">僅留刪除時間提示</button>
+        <div class="row">
+          <button onclick="closeArchiveModal()">取消</button>
+          <button class="primary" onclick="submitArchive('archive')">精簡為摘要＋外連</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // TODO: 替換為你的 Supabase 專案設定
+    const SUPABASE_URL = "https://xpzihbhacvxzjqshqkgm.supabase.co
+
+";
+    const SUPABASE_ANON_KEY = "sb_publishable_WUJ71GkPwXxK-2loLaFNOQ_J5iD3vLh";
+    const DAILY_LIMIT = 30000;
+    const COOLDOWN_SEC = 10;
+
+    const LOCAL_KEYS = {
+      identity: "cowrite_identity_v1",
+      posts: "cowrite_posts_v1",
+      usage: "cowrite_usage_v1"
+    };
+
+    const COLORS = ["#355c7d", "#6c5b7b", "#2a7b76", "#9b5de5", "#b56576", "#4a6fa5"];
+    const hasSupabaseConfig =
+      SUPABASE_URL.startsWith("https://") &&
+      !SUPABASE_URL.includes("YOUR_PROJECT_ID") &&
+      SUPABASE_ANON_KEY !== "YOUR_SUPABASE_ANON_KEY";
+
+    const sb = hasSupabaseConfig ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+
+    let identity = loadIdentity();
+    let posts = [];
+    let currentView = "feed";
+    let parentTarget = null;
+    let archivingPostId = null;
+    let lastLocalPostAt = 0;
+
+    function randomId(prefix) {
+      if (crypto?.randomUUID) return `${prefix}_${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`;
+      const arr = new Uint8Array(12);
+      crypto.getRandomValues(arr);
+      return `${prefix}_${Array.from(arr, b => b.toString(16).padStart(2, "0")).join("")}`;
+    }
+
+    async function sha256Hex(text) {
+      const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+      return Array.from(new Uint8Array(buf), b => b.toString(16).padStart(2, "0")).join("");
+    }
+
+    function loadIdentity() {
+      try {
+        return JSON.parse(localStorage.getItem(LOCAL_KEYS.identity) || "null");
+      } catch {
+        return null;
+      }
+    }
+
+    function saveIdentity(obj) {
+      identity = obj;
+      localStorage.setItem(LOCAL_KEYS.identity, JSON.stringify(obj));
+    }
+
+    function createIdentity() {
+      const nick = document.getElementById("initNickname").value.trim();
+      if (!nick) return alert("請先輸入暱稱");
+      saveIdentity({
+        public_id: randomId("u"),
+        secret_token: randomId("sec"),
+        nickname: nick,
+        color: COLORS[Math.floor(Math.random() * COLORS.length)]
+      });
+      syncUiIdentity();
+    }
+
+    function saveNickname() {
+      if (!identity) return;
+      const nick = document.getElementById("editNickname").value.trim();
+      if (!nick) return;
+      saveIdentity({ ...identity, nickname: nick });
+      syncUiIdentity();
+      alert("已更新本機暱稱（下次發文會帶入新暱稱）。");
+    }
+
+    function restoreIdentity() {
+      const pub = document.getElementById("restorePublicId").value.trim();
+      const sec = document.getElementById("restoreSecretToken").value.trim();
+      if (!pub || !sec) return alert("請同時輸入公開 ID 與私密恢復碼");
+      saveIdentity({
+        public_id: pub,
+        secret_token: sec,
+        nickname: identity?.nickname || "已還原訪客",
+        color: identity?.color || COLORS[0]
+      });
+      syncUiIdentity();
+      closeAccountModal();
+      alert("已還原帳號憑證");
+    }
+
+    function syncUiIdentity() {
+      const setup = document.getElementById("setupCard");
+      const composer = document.getElementById("composerCard");
+      const label = document.getElementById("currentAuthorLabel");
+      if (!identity) {
+        setup.style.display = "block";
+        composer.style.display = "none";
+        label.textContent = "尚未建立身分";
+      } else {
+        setup.style.display = "none";
+        composer.style.display = "block";
+        label.textContent = `${identity.nickname}（${identity.public_id}）`;
+      }
+      refreshQuotaLabel();
+    }
+
+    function todayKey() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+
+    function getLocalUsage() {
+      try {
+        const all = JSON.parse(localStorage.getItem(LOCAL_KEYS.usage) || "{}");
+        return all[`${identity?.public_id || "anon"}_${todayKey()}`] || 0;
+      } catch {
+        return 0;
+      }
+    }
+
+    function addLocalUsage(chars) {
+      const all = JSON.parse(localStorage.getItem(LOCAL_KEYS.usage) || "{}");
+      const k = `${identity?.public_id || "anon"}_${todayKey()}`;
+      all[k] = (all[k] || 0) + chars;
+      localStorage.setItem(LOCAL_KEYS.usage, JSON.stringify(all));
+    }
+
+    async function refreshQuotaLabel() {
+      const el = document.getElementById("quotaLabel");
+      if (!identity) return;
+      if (sb) {
+        const { data } = await sb
+          .from("daily_usage")
+          .select("char_count")
+          .eq("author_public_id", identity.public_id)
+          .eq("usage_date", todayKey())
+          .maybeSingle();
+        const used = data?.char_count || 0;
+        el.textContent = `今日已用 ${used.toLocaleString()} / ${DAILY_LIMIT.toLocaleString()} 字`;
+      } else {
+        el.textContent = `今日已用 ${getLocalUsage().toLocaleString()} / ${DAILY_LIMIT.toLocaleString()} 字（本機）`;
+      }
+    }
+
+    function updateCharCounter() {
+      const len = document.getElementById("postContent").value.length;
+      const el = document.getElementById("charCounter");
+      el.textContent = `本次：${len.toLocaleString()} / ${DAILY_LIMIT.toLocaleString()} 字`;
+      el.style.color = len > DAILY_LIMIT ? "var(--danger)" : "var(--muted)";
+    }
+
+    function setParent(postId, type) {
+      const target = posts.find(p => p.id === postId);
+      if (!target) return;
+      parentTarget = target;
+      document.getElementById("postType").value = type;
+      const banner = document.getElementById("parentBanner");
+      banner.style.display = "inline-block";
+      banner.textContent = `${type === "remix" ? "🔄 改編自" : "💬 回應"} ${target.author_nickname}：${target.title || target.content.slice(0, 24)}`;
+      document.getElementById("cancelParentBtn").style.display = "inline-block";
+      document.getElementById("postContent").focus();
+    }
+
+    function clearParent() {
+      parentTarget = null;
+      document.getElementById("parentBanner").style.display = "none";
+      document.getElementById("cancelParentBtn").style.display = "none";
+    }
+
+    async function publishPost() {
+      if (!identity) return alert("請先建立暱稱");
+      const type = document.getElementById("postType").value;
+      const title = document.getElementById("postTitle").value.trim();
+      const content = document.getElementById("postContent").value.trim();
+      if (!content) return alert("請輸入內容");
+      if (content.length > DAILY_LIMIT) return alert("單篇字數超過 30,000 字上限");
+
+      const now = Date.now();
+      if (now - lastLocalPostAt < COOLDOWN_SEC * 1000) {
+        return alert(`請稍候 ${Math.ceil((COOLDOWN_SEC * 1000 - (now - lastLocalPostAt)) / 1000)} 秒再發布`);
+      }
+
+      const btn = document.getElementById("publishBtn");
+      btn.disabled = true;
+      try {
+        const postId = randomId("p");
+        if (sb) {
+          const tokenHash = await sha256Hex(identity.secret_token);
+          const { error } = await sb.rpc("publish_post_with_quota", {
+            p_id: postId,
+            p_author_public_id: identity.public_id,
+            p_token_hash: tokenHash,
+            p_author_nickname: identity.nickname,
+            p_author_color: identity.color,
+            p_post_type: type,
+            p_title: title,
+            p_content: content,
+            p_parent_id: parentTarget ? parentTarget.id : null
+          });
+          if (error) throw error;
+          await loadPosts();
+        } else {
+          if (getLocalUsage() + content.length > DAILY_LIMIT) {
+            return alert("今日本機字數已達 30,000 字上限");
+          }
+          const newPost = {
+            id: postId,
+            author_public_id: identity.public_id,
+            author_nickname: identity.nickname,
+            author_color: identity.color,
+            post_type: type,
+            title,
+            content,
+            summary: "",
+            external_url: "",
+            status: "active",
+            deleted_at: null,
+            parent_id: parentTarget ? parentTarget.id : null,
+            char_count: content.length,
+            created_at: new Date().toISOString()
+          };
+          posts = [newPost, ...posts];
+          localStorage.setItem(LOCAL_KEYS.posts, JSON.stringify(posts));
+          addLocalUsage(content.length);
+          renderPosts();
+        }
+        lastLocalPostAt = Date.now();
+        document.getElementById("postTitle").value = "";
+        document.getElementById("postContent").value = "";
+        updateCharCounter();
+        clearParent();
+        refreshQuotaLabel();
+      } catch (err) {
+        const msg = String(err?.message || err);
+        if (msg.includes("DAILY_QUOTA_EXCEEDED")) alert("已達今日 30,000 字上限");
+        else if (msg.includes("COOLDOWN_ACTIVE")) alert("發文太快，請等 10 秒再試");
+        else if (msg.includes("TOKEN_MISMATCH")) alert("此公開 ID 與本機恢復碼不符");
+        else alert("發布失敗：" + msg);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function openArchiveModal(postId) {
+      const p = posts.find(x => x.id === postId);
+      if (!p) return;
+      archivingPostId = postId;
+      document.getElementById("archiveSummary").value = p.summary || "";
+      document.getElementById("archiveUrl").value = p.external_url || "";
+      document.getElementById("archiveModal").classList.add("open");
+    }
+
+    function closeArchiveModal() {
+      archivingPostId = null;
+      document.getElementById("archiveModal").classList.remove("open");
+    }
+
+    async function submitArchive(mode) {
+      if (!identity || !archivingPostId) return;
+      const summary = document.getElementById("archiveSummary").value.trim();
+      const url = document.getElementById("archiveUrl").value.trim();
+      if (url && !/^https?:\/\//i.test(url)) return alert("連結必須以 http:// 或 https:// 開頭");
+
+      try {
+        if (sb) {
+          const tokenHash = await sha256Hex(identity.secret_token);
+          const { error } = await sb.rpc("manage_post_archive", {
+            p_post_id: archivingPostId,
+            p_author_public_id: identity.public_id,
+            p_token_hash: tokenHash,
+            p_mode: mode,
+            p_summary: summary,
+            p_external_url: url
+          });
+          if (error) throw error;
+          await loadPosts();
+        } else {
+          posts = posts.map(p => {
+            if (p.id !== archivingPostId || p.author_public_id !== identity.public_id) return p;
+            if (mode === "archive") {
+              return { ...p, status: "archived", content: "", summary, external_url: url, char_count: 0 };
+            }
+            return { ...p, status: "deleted", content: "", summary: "", external_url: "", deleted_at: new Date().toISOString(), char_count: 0 };
+          });
+          localStorage.setItem(LOCAL_KEYS.posts, JSON.stringify(posts));
+          renderPosts();
+        }
+        closeArchiveModal();
+      } catch (err) {
+        alert("操作失敗：" + (err?.message || err));
+      }
+    }
+
+    async function loadPosts() {
+      if (sb) {
+        const { data, error } = await sb
+          .from("posts")
+          .select("*")
+          .order("created_at", { ascending: false })
+          .limit(200);
+        if (!error && data) {
+          posts = data;
+          renderPosts();
+        }
+      } else {
+        try {
+          posts = JSON.parse(localStorage.getItem(LOCAL_KEYS.posts) || "[]");
+        } catch {
+          posts = [];
+        }
+        renderPosts();
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function renderPosts() {
+      const q = document.getElementById("searchInput").value.trim().toLowerCase();
+      const filter = document.getElementById("filterType").value;
+      const list = document.getElementById("feedList");
+
+      const byId = new Map(posts.map(p => [p.id, p]));
+      const filtered = posts.filter(p => {
+        if (currentView === "mine" && (!identity || p.author_public_id !== identity.public_id)) return false;
+        if (filter !== "all" && p.post_type !== filter) return false;
+        if (!q) return true;
+        const hay = `${p.author_nickname} ${p.title} ${p.content} ${p.summary}`.toLowerCase();
+        return hay.includes(q);
+      });
+
+      if (!filtered.length) {
+        list.innerHTML = `<div class="card meta" style="text-align:center;">目前沒有符合的動態，歡迎發布第一則內容。</div>`;
+        return;
+      }
+
+      list.innerHTML = filtered.map(p => {
+        const parent = p.parent_id ? byId.get(p.parent_id) : null;
+        const isMine = identity && p.author_public_id === identity.public_id;
+        const typeLabel = p.post_type === "article" ? "長文" : p.post_type === "remix" ? "改編" : "短動態";
+        const dateText = new Date(p.created_at).toLocaleString("zh-TW");
+
+        let bodyHtml = "";
+        if (p.status === "deleted") {
+          const delDate = p.deleted_at ? new Date(p.deleted_at).toLocaleDateString("zh-TW") : "近期";
+          bodyHtml = `<div class="archived-box">此貼文已於 ${escapeHtml(delDate)} 刪除，以釋放創作空間（保留改編系譜）。</div>`;
+        } else if (p.status === "archived") {
+          const safeUrl = /^https?:\/\//i.test(p.external_url || "") ? escapeHtml(p.external_url) : "";
+          bodyHtml = `
+            <div class="archived-box">
+              <div><strong>已精簡為摘要</strong>：${escapeHtml(p.summary || "（無摘要）")}</div>
+              ${safeUrl ? `<div style="margin-top:6px;"><a href="${safeUrl}" target="_blank" rel="noopener noreferrer">前往外部平台查看全文 ↗</a></div>` : ""}
+            </div>`;
+        } else {
+          bodyHtml = `<div style="white-space:pre-wrap;">${escapeHtml(p.content)}</div>`;
+        }
+
+        return `
+          <article class="card">
+            <div class="post-head" style="margin-bottom:8px;">
+              <div class="row">
+                <span class="avatar" style="background:${escapeHtml(p.author_color || "#355c7d")}">${escapeHtml((p.author_nickname || "?").slice(0, 1))}</span>
+                <div>
+                  <strong>${escapeHtml(p.author_nickname)}</strong>
+                  <span class="badge">${typeLabel}</span>
+                  <div class="meta">${dateText} · ${escapeHtml(p.author_public_id)}</div>
+                </div>
+              </div>
+              ${isMine && p.status === "active" ? `<button onclick="openArchiveModal('${p.id}')">精簡／刪除</button>` : ""}
+            </div>
+            ${parent ? `<div class="remix-tag">↳ 關聯自 ${escapeHtml(parent.author_nickname)}：${escapeHtml(parent.title || parent.content.slice(0, 20))}</div>` : ""}
+            ${p.title ? `<h3 style="margin:6px 0 8px;">${escapeHtml(p.title)}</h3>` : ""}
+            ${bodyHtml}
+            <div class="row" style="margin-top:12px;">
+              <button onclick="setParent('${p.id}', 'remix')">🔄 改編此篇</button>
+              <button onclick="setParent('${p.id}', 'note')">💬 短動態回應</button>
+            </div>
+          </article>`;
+      }).join("");
+    }
+
+    function switchView(view) {
+      currentView = view;
+      renderPosts();
+    }
+
+    function openAccountModal() {
+      if (!identity) return alert("請先建立暱稱");
+      document.getElementById("modalPublicId").textContent = identity.public_id;
+      document.getElementById("modalSecretToken").textContent = identity.secret_token;
+      document.getElementById("editNickname").value = identity.nickname;
+      document.getElementById("accountModal").classList.add("open");
+    }
+
+    function closeAccountModal() {
+      document.getElementById("accountModal").classList.remove("open");
+    }
+
+    function exportJson() {
+      const blob = new Blob([JSON.stringify({ exported_at: new Date().toISOString(), posts }, null, 2)], {
+        type: "application/json"
+      });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `cowrite-backup-${todayKey()}.json`;
+      a.click();
+    }
+
+    async function init() {
+      const badge = document.getElementById("modeBadge");
+      badge.textContent = sb ? "Supabase 雲端同步" : "本機離線模式（待填金鑰）";
+      syncUiIdentity();
+      await loadPosts();
+
+      if (sb) {
+        sb.channel("public:posts")
+          .on("postgres_changes", { event: "*", schema: "public", table: "posts" }, () => loadPosts())
+          .subscribe();
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>
