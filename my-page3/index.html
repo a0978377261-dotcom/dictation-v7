@@ -4,19 +4,15 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>共筆客廳｜家人與 AI 寫作空間</title>
-  <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Supabase JS v2 -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     /* 長文預設摺疊樣式 */
     .post-content-collapsed {
-      max-height: 180px; /* 約顯示 6~8 行，可視喜好調整 */
+      max-height: 180px;
       overflow: hidden;
       position: relative;
     }
-
-    /* 底部漸層淡出效果，提示還有下文 */
     .post-content-collapsed::after {
       content: "";
       position: absolute;
@@ -33,12 +29,21 @@
 
   <!-- 頂部導覽列 -->
   <header class="bg-white border-b border-slate-200 sticky top-0 z-20">
-    <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+    <div class="max-w-3xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-2">
       <div>
         <h1 class="text-lg font-bold text-slate-900 tracking-tight">共筆客廳</h1>
-        <p class="text-xs text-slate-500">支援多人共筆、改編系譜與長文自動摺疊</p>
+        <p class="text-xs text-slate-500">多人共筆・系譜改編・長文摺疊・帳號審核</p>
       </div>
-      <div class="flex items-center gap-2">
+      <div class="flex items-center gap-2 flex-wrap">
+        <span id="auth-pill" class="hidden items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-700"></span>
+        <button type="button" onclick="openLobbyModal('login')"
+          class="px-3 py-1 rounded-full text-xs font-semibold bg-slate-900 text-white hover:bg-slate-700 transition">
+          登入大廳
+        </button>
+        <button type="button" onclick="openAdminModal()"
+          class="px-2.5 py-1 rounded-full text-xs font-medium border border-slate-300 text-slate-700 hover:bg-slate-100 transition">
+          審核台 <span id="pending-count-badge" class="ml-0.5 text-amber-600 font-bold">0</span>
+        </button>
         <span id="sync-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-800">
           <span class="w-2 h-2 rounded-full bg-amber-500"></span>
           連線檢查中…
@@ -49,28 +54,17 @@
 
   <main class="max-w-3xl mx-auto px-4 py-6 space-y-6">
 
-    <!-- 身分設定列 -->
-    <section class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
-      <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
-        <h2 class="text-sm font-semibold text-slate-700">我的作者身分（僅存於本機瀏覽器）</h2>
-        <span class="text-xs text-slate-400">憑證會轉成 SHA-256 雜湊後送往後端驗證</span>
+    <!-- 目前身分摘要卡 -->
+    <section class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 flex-wrap">
+        <span class="text-xs font-semibold text-slate-500">目前身分：</span>
+        <span id="profile-summary" class="text-sm font-semibold text-slate-800">尚未登入</span>
+        <span id="profile-id-badge" class="text-xs px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 hidden font-mono"></span>
       </div>
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div>
-          <label class="block text-xs text-slate-500 mb-1">公開暱稱</label>
-          <input id="author-nickname" type="text" placeholder="例如：小宇"
-            class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-        </div>
-        <div>
-          <label class="block text-xs text-slate-500 mb-1">公開 ID（英文/數字）</label>
-          <input id="author-id" type="text" placeholder="例如：yu_01"
-            class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-        </div>
-        <div>
-          <label class="block text-xs text-slate-500 mb-1">編輯憑證（私密密碼）</label>
-          <input id="author-secret" type="password" placeholder="用於發文與歸檔驗證"
-            class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-        </div>
+      <div class="flex items-center gap-3">
+        <button type="button" onclick="openLobbyModal('login')" class="text-xs font-medium text-indigo-600 hover:underline">登入 / 切換</button>
+        <button type="button" onclick="openLobbyModal('register')" class="text-xs font-medium text-emerald-600 hover:underline">申請新帳號</button>
+        <button type="button" id="logout-btn" onclick="logoutLobby()" class="text-xs text-slate-400 hover:text-red-600 hidden">登出</button>
       </div>
     </section>
 
@@ -81,7 +75,6 @@
         <span id="char-counter" class="text-xs text-slate-400">0 / 30,000 字</span>
       </div>
 
-      <!-- 改編提示列 -->
       <div id="remix-banner" class="hidden mb-3 px-3 py-2 bg-indigo-50 border border-indigo-200 rounded-lg flex items-center justify-between text-xs text-indigo-700">
         <span id="remix-banner-text">正在改編文章</span>
         <button type="button" onclick="cancelRemix()" class="font-semibold hover:underline">取消改編</button>
@@ -126,12 +119,96 @@
     </section>
   </main>
 
+  <!-- 登入大廳 Modal（支援登入 / 同裝置申請不同暱稱帳號 / 忘記密碼提交審核） -->
+  <div id="lobby-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-[1px] flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-2xl border border-slate-200 shadow-xl p-5 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">共筆客廳・登入大廳</h2>
+          <p class="text-xs text-slate-500">同裝置／同網路可申請不同暱稱；忘記密碼可送審核。</p>
+        </div>
+        <button type="button" onclick="closeLobbyModal()" class="text-slate-400 hover:text-slate-700 text-lg leading-none">✕</button>
+      </div>
+
+      <!-- 模式切換 -->
+      <div class="grid grid-cols-3 gap-1 bg-slate-100 p-1 rounded-lg text-xs font-medium">
+        <button type="button" id="tab-login" onclick="switchLobbyTab('login')" class="py-1.5 rounded-md bg-white text-slate-900 shadow-sm">登入</button>
+        <button type="button" id="tab-register" onclick="switchLobbyTab('register')" class="py-1.5 rounded-md text-slate-600">申請新帳號</button>
+        <button type="button" id="tab-reset" onclick="switchLobbyTab('reset')" class="py-1.5 rounded-md text-slate-600">忘記密碼</button>
+      </div>
+
+      <!-- 共同欄位 -->
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs text-slate-600 mb-1">暱稱</label>
+          <input id="lobby-nickname" type="text" placeholder="例如：小宇" oninput="previewPublicIdByNickname()"
+            class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+
+        <div id="lobby-secret-wrap">
+          <label class="block text-xs text-slate-600 mb-1">編輯憑證（密碼）</label>
+          <input id="lobby-secret" type="password" placeholder="用於發文與歸檔驗證"
+            class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+
+        <div id="lobby-note-wrap" class="hidden">
+          <label class="block text-xs text-slate-600 mb-1">申請／重設說明（給管理員看）</label>
+          <input id="lobby-note" type="text" placeholder="例如：同手機幫家人開新暱稱 / 換機忘記密碼"
+            class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+
+        <div class="px-3 py-2 rounded-lg bg-slate-50 border border-slate-200 flex items-center justify-between text-xs">
+          <span class="text-slate-500">對應公開 ID（防撞名辨識）</span>
+          <span id="lobby-id-preview" class="font-mono font-semibold text-indigo-700">尚未指定</span>
+        </div>
+
+        <!-- 同裝置已建立帳號快速切換 -->
+        <div id="known-accounts-box" class="space-y-1.5">
+          <div class="text-[11px] text-slate-500">本裝置已記錄的帳號（點一下可帶入暱稱）：</div>
+          <div id="known-accounts-list" class="flex flex-wrap gap-1.5"></div>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-end gap-2 pt-1">
+        <button type="button" onclick="closeLobbyModal()" class="px-3.5 py-2 text-xs text-slate-600 hover:bg-slate-100 rounded-lg">取消</button>
+        <button type="button" id="lobby-submit-btn" onclick="submitLobbyAction()"
+          class="px-4 py-2 text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg">
+          進入客廳
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 管理員審核台 Modal -->
+  <div id="admin-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-[1px] flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-lg rounded-2xl border border-slate-200 shadow-xl p-5 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">帳號與密碼重設審核台</h2>
+          <p class="text-xs text-slate-500">核准後會產生臨時憑證，申請人可在登入大廳直接登入。</p>
+        </div>
+        <button type="button" onclick="closeAdminModal()" class="text-slate-400 hover:text-slate-700 text-lg leading-none">✕</button>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <input id="admin-passcode" type="password" placeholder="管理員審核口令（預設：family2026）"
+          class="flex-1 px-3 py-2 text-xs border border-slate-300 rounded-lg" />
+        <button type="button" onclick="unlockAdminRequests()" class="px-3 py-2 text-xs font-semibold bg-slate-900 text-white rounded-lg">載入申請</button>
+      </div>
+
+      <div id="admin-requests-list" class="space-y-2 text-xs text-slate-500">
+        請輸入管理員口令後載入待審核清單。
+      </div>
+    </div>
+  </div>
+
   <script>
     // =========================================================================
-    // 1. Supabase 連線設定（請把下面的 SUPABASE_ANON_KEY 換成你的 Publishable key）
+    // 1. Supabase 連線設定（請把 SUPABASE_ANON_KEY 換成你的 Publishable key）
     // =========================================================================
     const SUPABASE_URL = "https://xpzihbhacvxzjqshqkgm.supabase.co";
     const SUPABASE_ANON_KEY = "sb_publishable_WUJ71GkPwXxK-2loLaFNOQ_J5iD3vLh";
+    const ADMIN_PASSCODE_DEFAULT = "family2026"; // 建議上線後自行修改
 
     const isConfigured =
       SUPABASE_URL.startsWith("https://") &&
@@ -141,32 +218,99 @@
 
     const sb = isConfigured ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
 
-    // 狀態管理
+    const AUTH_KEY = "cw_auth_session_v2";
+    const ACCOUNTS_KEY = "cw_known_accounts_v2";
+    const LOCAL_REQ_KEY = "cw_local_requests_v2";
+    const DEVICE_KEY = "cw_device_hint_v2";
+
     let allPosts = [];
+    let accountRequests = [];
     let currentFilter = "active";
     let remixParentId = null;
+    let authSession = null;
+    let lobbyTab = "login";
+    let adminUnlocked = false;
 
-    // 載入本機記憶的作者資訊
-    const nicknameInput = document.getElementById("author-nickname");
-    const authorIdInput = document.getElementById("author-id");
-    const secretInput = document.getElementById("author-secret");
+    const nicknameInput = document.getElementById("author-nickname"); // 若無則為 null
     const contentInput = document.getElementById("post-content");
     const charCounter = document.getElementById("char-counter");
     const syncBadge = document.getElementById("sync-badge");
     const statusMsg = document.getElementById("status-msg");
 
-    function initAuthorProfile() {
-      nicknameInput.value = localStorage.getItem("cw_nickname") || "";
-      authorIdInput.value = localStorage.getItem("cw_author_id") || "";
-      secretInput.value = localStorage.getItem("cw_secret") || "";
+    function getDeviceHint() {
+      let hint = localStorage.getItem(DEVICE_KEY);
+      if (!hint) {
+        hint = "dev_" + Math.random().toString(36).slice(2, 10);
+        localStorage.setItem(DEVICE_KEY, hint);
+      }
+      return hint;
+    }
 
-      [nicknameInput, authorIdInput, secretInput].forEach((el) => {
-        el.addEventListener("input", () => {
-          localStorage.setItem("cw_nickname", nicknameInput.value.trim());
-          localStorage.setItem("cw_author_id", authorIdInput.value.trim());
-          localStorage.setItem("cw_secret", secretInput.value);
-        });
-      });
+    function slugifyId(nickname) {
+      const clean = String(nickname || "")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "_")
+        .replace(/^_+|_+$/g, "");
+      const suffix = Math.random().toString(36).slice(2, 5);
+      return clean ? `u_${clean.slice(0, 10)}_${suffix}` : `u_${suffix}`;
+    }
+
+    function resolvePublicIdForNickname(nickname) {
+      const trimmed = (nickname || "").trim();
+      if (!trimmed) return "";
+      const matchedPost = allPosts.find((p) => (p.author_nickname || "").trim() === trimmed && p.author_public_id);
+      if (matchedPost) return matchedPost.author_public_id;
+
+      const known = getKnownAccounts().find((a) => a.nickname === trimmed);
+      if (known?.publicId) return known.publicId;
+
+      if (authSession && authSession.nickname === trimmed && authSession.publicId) return authSession.publicId;
+      return slugifyId(trimmed);
+    }
+
+    function getKnownAccounts() {
+      try {
+        return JSON.parse(localStorage.getItem(ACCOUNTS_KEY) || "[]");
+      } catch (_) {
+        return [];
+      }
+    }
+
+    function saveKnownAccount(acc) {
+      const list = getKnownAccounts().filter((x) => x.nickname !== acc.nickname);
+      list.unshift({ nickname: acc.nickname, publicId: acc.publicId, color: acc.color || "#4F6D7A" });
+      localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(list.slice(0, 12)));
+    }
+
+    function renderAuthUI() {
+      const summaryEl = document.getElementById("profile-summary");
+      const idBadgeEl = document.getElementById("profile-id-badge");
+      const logoutBtn = document.getElementById("logout-btn");
+      const authPill = document.getElementById("auth-pill");
+
+      if (authSession && authSession.loggedIn && authSession.nickname) {
+        summaryEl.textContent = authSession.nickname;
+        idBadgeEl.textContent = `@${authSession.publicId}`;
+        idBadgeEl.classList.remove("hidden");
+        logoutBtn.classList.remove("hidden");
+        authPill.textContent = `● ${authSession.nickname} (@${authSession.publicId})`;
+        authPill.classList.remove("hidden");
+      } else {
+        summaryEl.textContent = "尚未登入";
+        idBadgeEl.classList.add("hidden");
+        logoutBtn.classList.add("hidden");
+        authPill.classList.add("hidden");
+      }
+    }
+
+    function initAuthorProfile() {
+      try {
+        const raw = localStorage.getItem(AUTH_KEY);
+        if (raw) authSession = JSON.parse(raw);
+      } catch (_) {
+        authSession = null;
+      }
+      renderAuthUI();
 
       contentInput.addEventListener("input", () => {
         const len = contentInput.value.length;
@@ -175,7 +319,240 @@
       });
     }
 
-    // 計算 SHA-256 雜湊
+    function openLobbyModal(tab = "login") {
+      switchLobbyTab(tab);
+      document.getElementById("lobby-nickname").value = authSession?.nickname || "";
+      document.getElementById("lobby-secret").value = authSession?.secret || "";
+      document.getElementById("lobby-note").value = "";
+      previewPublicIdByNickname();
+      renderKnownAccountsChips();
+      document.getElementById("lobby-modal").classList.remove("hidden");
+    }
+
+    function closeLobbyModal() {
+      document.getElementById("lobby-modal").classList.add("hidden");
+    }
+
+    function switchLobbyTab(tab) {
+      lobbyTab = tab;
+      const tabs = ["login", "register", "reset"];
+      tabs.forEach((t) => {
+        const el = document.getElementById(`tab-${t}`);
+        el.className = t === tab
+          ? "py-1.5 rounded-md bg-white text-slate-900 shadow-sm"
+          : "py-1.5 rounded-md text-slate-600";
+      });
+
+      const secretWrap = document.getElementById("lobby-secret-wrap");
+      const noteWrap = document.getElementById("lobby-note-wrap");
+      const submitBtn = document.getElementById("lobby-submit-btn");
+
+      if (tab === "login") {
+        secretWrap.classList.remove("hidden");
+        noteWrap.classList.add("hidden");
+        submitBtn.textContent = "進入客廳";
+      } else if (tab === "register") {
+        secretWrap.classList.remove("hidden");
+        noteWrap.classList.remove("hidden");
+        submitBtn.textContent = "提交新帳號申請";
+      } else {
+        secretWrap.classList.add("hidden");
+        noteWrap.classList.remove("hidden");
+        submitBtn.textContent = "提交密碼重設申請";
+      }
+    }
+
+    function renderKnownAccountsChips() {
+      const box = document.getElementById("known-accounts-list");
+      const list = getKnownAccounts();
+      if (!list.length) {
+        box.innerHTML = `<span class="text-[11px] text-slate-400">尚無紀錄</span>`;
+        return;
+      }
+      box.innerHTML = list.map((acc) => `
+        <button type="button" onclick="pickKnownAccount('${escapeHtml(acc.nickname)}')"
+          class="px-2 py-1 rounded-md bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 text-[11px] font-medium">
+          ${escapeHtml(acc.nickname)} <span class="font-mono text-slate-400">@${escapeHtml(acc.publicId)}</span>
+        </button>
+      `).join("");
+    }
+
+    function pickKnownAccount(nickname) {
+      document.getElementById("lobby-nickname").value = nickname;
+      previewPublicIdByNickname();
+    }
+
+    function previewPublicIdByNickname() {
+      const nick = document.getElementById("lobby-nickname").value;
+      const pid = resolvePublicIdForNickname(nick);
+      document.getElementById("lobby-id-preview").textContent = pid ? `@${pid}` : "尚未指定";
+    }
+
+    async function submitLobbyAction() {
+      const nickname = document.getElementById("lobby-nickname").value.trim();
+      const secret = document.getElementById("lobby-secret").value;
+      const note = document.getElementById("lobby-note").value.trim();
+
+      if (!nickname) return alert("請輸入暱稱。");
+
+      if (lobbyTab === "login") {
+        if (!secret) return alert("請輸入編輯憑證（密碼）。");
+        const publicId = resolvePublicIdForNickname(nickname);
+        const matched = allPosts.find((p) => p.author_public_id === publicId);
+        authSession = {
+          nickname,
+          publicId,
+          secret,
+          color: matched?.author_color || "#4F6D7A",
+          loggedIn: true
+        };
+        localStorage.setItem(AUTH_KEY, JSON.stringify(authSession));
+        saveKnownAccount(authSession);
+        renderAuthUI();
+        closeLobbyModal();
+        showStatus(`已登入為 ${nickname}（@${publicId}）`);
+        return;
+      }
+
+      // 申請新帳號（允許同裝置/同網路不同暱稱）或 忘記密碼重設
+      const reqType = lobbyTab === "register" ? "register" : "reset_password";
+      if (reqType === "register" && !secret) return alert("請先設定想使用的編輯憑證（密碼）。");
+
+      const suggestedId = slugifyId(nickname);
+      const reqRecord = {
+        id: "req_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        request_type: reqType,
+        nickname,
+        suggested_public_id: suggestedId,
+        device_hint: getDeviceHint(),
+        note,
+        status: "pending",
+        temp_secret_hint: "",
+        created_at: new Date().toISOString()
+      };
+
+      let savedCloud = false;
+      if (sb) {
+        const { error } = await sb.from("account_requests").insert(reqRecord);
+        if (!error) savedCloud = true;
+      }
+
+      const localList = JSON.parse(localStorage.getItem(LOCAL_REQ_KEY) || "[]");
+      localList.unshift(reqRecord);
+      localStorage.setItem(LOCAL_REQ_KEY, JSON.stringify(localList.slice(0, 50)));
+
+      await loadAccountRequests();
+      closeLobbyModal();
+      showStatus(
+        savedCloud
+          ? `已送出「${reqType === "register" ? "新帳號申請" : "密碼重設"}」（@${suggestedId}），請等待管理員審核。`
+          : `已暫存於本機（若尚未建立 account_requests 資料表，請先執行上方 SQL）。`
+      );
+    }
+
+    function logoutLobby() {
+      authSession = null;
+      localStorage.removeItem(AUTH_KEY);
+      renderAuthUI();
+      showStatus("已登出客廳身分。");
+    }
+
+    // 管理員審核台
+    function openAdminModal() {
+      document.getElementById("admin-modal").classList.remove("hidden");
+      if (adminUnlocked) renderAdminRequests();
+    }
+
+    function closeAdminModal() {
+      document.getElementById("admin-modal").classList.add("hidden");
+    }
+
+    async function unlockAdminRequests() {
+      const code = document.getElementById("admin-passcode").value.trim();
+      if (code !== ADMIN_PASSCODE_DEFAULT) {
+        alert("管理員口令不正確。");
+        return;
+      }
+      adminUnlocked = true;
+      await loadAccountRequests();
+      renderAdminRequests();
+    }
+
+    async function loadAccountRequests() {
+      let cloudData = [];
+      if (sb) {
+        const { data, error } = await sb
+          .from("account_requests")
+          .select("*")
+          .order("created_at", { ascending: false });
+        if (!error && Array.isArray(data)) cloudData = data;
+      }
+      const localData = JSON.parse(localStorage.getItem(LOCAL_REQ_KEY) || "[]");
+      const mergedMap = new Map();
+      [...localData, ...cloudData].forEach((r) => mergedMap.set(r.id, r));
+      accountRequests = Array.from(mergedMap.values()).sort((a, b) =>
+        String(b.created_at).localeCompare(String(a.created_at))
+      );
+
+      const pendingCount = accountRequests.filter((r) => r.status === "pending").length;
+      document.getElementById("pending-count-badge").textContent = String(pendingCount);
+      if (adminUnlocked) renderAdminRequests();
+    }
+
+    function renderAdminRequests() {
+      const listEl = document.getElementById("admin-requests-list");
+      if (!accountRequests.length) {
+        listEl.innerHTML = `<p class="text-slate-400">目前沒有任何申請紀錄。</p>`;
+        return;
+      }
+
+      listEl.innerHTML = accountRequests.map((r) => {
+        const badge =
+          r.status === "approved" ? "bg-emerald-100 text-emerald-700" :
+          r.status === "rejected" ? "bg-red-100 text-red-700" : "bg-amber-100 text-amber-800";
+        const typeText = r.request_type === "register" ? "新帳號" : "忘記密碼重設";
+
+        return `
+          <div class="border border-slate-200 rounded-xl p-3 space-y-1.5 bg-slate-50/60">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-semibold text-slate-800">${escapeHtml(r.nickname)} <span class="font-mono text-slate-500">@${escapeHtml(r.suggested_public_id)}</span></span>
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-medium ${badge}">${typeText}・${r.status}</span>
+            </div>
+            <div class="text-[11px] text-slate-500">裝置標記：${escapeHtml(r.device_hint || "-")} ${r.note ? `｜說明：${escapeHtml(r.note)}` : ""}</div>
+            ${r.temp_secret_hint ? `<div class="text-[11px] text-indigo-700 font-mono">核准臨時憑證：${escapeHtml(r.temp_secret_hint)}</div>` : ""}
+            ${r.status === "pending" ? `
+              <div class="flex items-center gap-2 pt-1">
+                <button type="button" onclick="reviewRequest('${escapeHtml(r.id)}', 'approved')" class="px-2.5 py-1 rounded bg-emerald-600 text-white font-medium">核准並發臨時密碼</button>
+                <button type="button" onclick="reviewRequest('${escapeHtml(r.id)}', 'rejected')" class="px-2.5 py-1 rounded bg-slate-200 text-slate-700">駁回</button>
+              </div>
+            ` : ""}
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function reviewRequest(reqId, decision) {
+      const tempSecret = decision === "approved"
+        ? "tmp_" + Math.random().toString(36).slice(2, 8)
+        : "";
+      const reviewedAt = new Date().toISOString();
+
+      if (sb) {
+        await sb.from("account_requests").update({
+          status: decision,
+          temp_secret_hint: tempSecret,
+          reviewed_at: reviewedAt
+        }).eq("id", reqId);
+      }
+
+      const localList = JSON.parse(localStorage.getItem(LOCAL_REQ_KEY) || "[]").map((r) =>
+        r.id === reqId ? { ...r, status: decision, temp_secret_hint: tempSecret, reviewed_at: reviewedAt } : r
+      );
+      localStorage.setItem(LOCAL_REQ_KEY, JSON.stringify(localList));
+
+      await loadAccountRequests();
+    }
+
     async function sha256Hex(text) {
       const data = new TextEncoder().encode(text);
       const hashBuffer = await crypto.subtle.digest("SHA-256", data);
@@ -184,7 +561,6 @@
         .join("");
     }
 
-    // HTML 安全轉義（避免 XSS 攻擊）
     function escapeHtml(str) {
       return String(str || "")
         .replace(/&/g, "&amp;")
@@ -209,15 +585,11 @@
       statusMsg.className = isError ? "text-xs text-red-600 font-medium" : "text-xs text-emerald-600 font-medium";
     }
 
-    // 讀取貼文
     async function loadPosts() {
       const container = document.getElementById("posts-container");
       if (!sb) {
         setSyncBadge(false, "尚未填入金鑰");
-        container.innerHTML = `
-          <div class="bg-amber-50 border border-amber-200 rounded-xl p-4 text-sm text-amber-800">
-            請先在 <code>index.html</code> 中把 <code>SUPABASE_ANON_KEY</code> 換成你的 <code>sb_publishable_...</code> 金鑰。
-          </div>`;
+        container.innerHTML = `<div class="bg-amber-50 border border-amber-200 rounded-xl p-4 text-sm text-amber-800">請先在 <code>index.html</code> 填入 <code>SUPABASE_ANON_KEY</code>。</div>`;
         return;
       }
 
@@ -238,7 +610,6 @@
       renderPosts();
     }
 
-    // 切換篩選（全部 / 已歸檔）
     function setFilter(filter) {
       currentFilter = filter;
       document.querySelectorAll(".filter-btn").forEach((btn) => {
@@ -250,7 +621,6 @@
       renderPosts();
     }
 
-    // 渲染貼文列表（含長文自動摺疊邏輯）
     function renderPosts() {
       const container = document.getElementById("posts-container");
       const filtered = allPosts.filter((p) => p.status === currentFilter);
@@ -277,7 +647,6 @@
              </div>`
           : "";
 
-        // 超過 180 字就自動摺疊
         const rawContent = post.content || "";
         const isLongPost = rawContent.length > 180;
         const collapsedClass = isLongPost ? "post-content-collapsed" : "";
@@ -292,26 +661,20 @@
               <div class="flex items-center gap-2 flex-wrap">
                 <span class="w-2.5 h-2.5 rounded-full" style="background-color: ${escapeHtml(post.author_color || "#4F6D7A")}"></span>
                 <span class="text-sm font-semibold text-slate-800">${escapeHtml(post.author_nickname || "匿名")}</span>
-                <span class="text-xs text-slate-400">@${escapeHtml(post.author_public_id || "")}</span>
+                <span class="text-xs text-slate-400 font-mono">@${escapeHtml(post.author_public_id || "")}</span>
                 <span class="text-xs px-2 py-0.5 rounded-full font-medium ${typeBadgeColor}">${typeLabel}</span>
               </div>
               <span class="text-xs text-slate-400 shrink-0">${createdAtStr}</span>
             </div>
 
             ${parentHtml}
-
             ${post.title ? `<h3 class="text-base font-bold text-slate-900 mb-2">${escapeHtml(post.title)}</h3>` : ""}
 
             <div id="content-${escapeHtml(post.id)}" class="text-sm text-slate-700 leading-relaxed whitespace-pre-wrap break-words ${collapsedClass}">${escapeHtml(rawContent)}</div>
 
             ${isLongPost ? `
-              <button
-                type="button"
-                class="mt-2 text-xs font-semibold text-indigo-600 hover:text-indigo-800 hover:underline"
-                onclick="togglePostExpand('${escapeHtml(post.id)}', this)"
-              >
-                展開全文 ▾
-              </button>
+              <button type="button" class="mt-2 text-xs font-semibold text-indigo-600 hover:text-indigo-800 hover:underline"
+                onclick="togglePostExpand('${escapeHtml(post.id)}', this)">展開全文 ▾</button>
             ` : ""}
 
             <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
@@ -331,28 +694,23 @@
       }).join("");
     }
 
-    // 切換長文摺疊／展開狀態
     function togglePostExpand(postId, btn) {
       const el = document.getElementById(`content-${postId}`);
       if (!el) return;
-
       const isCollapsed = el.classList.toggle("post-content-collapsed");
       btn.textContent = isCollapsed ? "展開全文 ▾" : "收合內文 ▴";
-
-      // 收合時平滑捲回該篇貼文開頭，避免讀完長文迷失位置
       if (isCollapsed) {
         const card = document.getElementById(`card-${postId}`);
         if (card) card.scrollIntoView({ behavior: "smooth", block: "nearest" });
       }
     }
 
-    // 改編功能
     function startRemix(parentId, parentTitle) {
       remixParentId = parentId;
       document.getElementById("post-type").value = "remix";
       document.getElementById("remix-banner-text").textContent = `正在改編：${parentTitle}`;
       document.getElementById("remix-banner").classList.remove("hidden");
-      document.getElementById("post-content").focus();
+      contentInput.focus();
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
@@ -361,40 +719,32 @@
       document.getElementById("remix-banner").classList.add("hidden");
     }
 
-    // 發布貼文（呼叫後端 RPC）
     async function publishPost() {
       if (!sb) return showStatus("尚未設定 Supabase 金鑰", true);
+      if (!authSession || !authSession.loggedIn || !authSession.secret) {
+        openLobbyModal("login");
+        return showStatus("請先在登入大廳輸入暱稱與編輯憑證。", true);
+      }
 
-      const nickname = nicknameInput.value.trim();
-      const publicId = authorIdInput.value.trim();
-      const secret = secretInput.value;
-      const postType = document.getElementById("post-type").value;
-      const title = document.getElementById("post-title").value.trim();
       const content = contentInput.value.trim();
-
-      if (!nickname || !publicId || !secret) {
-        return showStatus("請先填寫公開暱稱、公開 ID 與編輯憑證。", true);
-      }
-      if (!content) {
-        return showStatus("內文不能是空白的喔。", true);
-      }
-      if (content.length > 30000) {
-        return showStatus("超過單篇 30,000 字上限。", true);
-      }
+      const title = document.getElementById("post-title").value.trim();
+      const postType = document.getElementById("post-type").value;
+      if (!content) return showStatus("內文不能是空白的喔。", true);
+      if (content.length > 30000) return showStatus("超過單篇 30,000 字上限。", true);
 
       const btn = document.getElementById("publish-btn");
       btn.disabled = true;
       showStatus("正在發布…");
 
       try {
-        const secretHash = await sha256Hex(secret);
+        const secretHash = await sha256Hex(authSession.secret);
         const postId = "p_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
 
         const { error } = await sb.rpc("publish_post_with_quota", {
           p_id: postId,
-          p_author_public_id: publicId,
-          p_author_nickname: nickname,
-          p_author_color: "#4F6D7A",
+          p_author_public_id: authSession.publicId,
+          p_author_nickname: authSession.nickname,
+          p_author_color: authSession.color || "#4F6D7A",
           p_secret_hash: secretHash,
           p_post_type: postType,
           p_title: title,
@@ -421,22 +771,18 @@
       }
     }
 
-    // 歸檔 / 取消歸檔 / 軟刪除
     async function manageArchive(postId, action) {
       if (!sb) return;
-      const publicId = authorIdInput.value.trim();
-      const secret = secretInput.value;
-
-      if (!publicId || !secret) {
-        alert("請先在上方填寫你的公開 ID 與編輯憑證，才能操作歸檔或刪除。");
+      if (!authSession || !authSession.loggedIn || !authSession.secret) {
+        openLobbyModal("login");
         return;
       }
       if (action === "delete" && !confirm("確定要刪除這篇貼文嗎？")) return;
 
-      const secretHash = await sha256Hex(secret);
+      const secretHash = await sha256Hex(authSession.secret);
       const { error } = await sb.rpc("manage_post_archive", {
         p_post_id: postId,
-        p_author_public_id: publicId,
+        p_author_public_id: authSession.publicId,
         p_secret_hash: secretHash,
         p_action: action,
         p_summary: "",
@@ -450,19 +796,17 @@
       }
     }
 
-    // 訂閱 Supabase Realtime
     function subscribeRealtime() {
       if (!sb) return;
       sb.channel("posts-realtime")
-        .on("postgres_changes", { event: "*", schema: "public", table: "posts" }, () => {
-          loadPosts();
-        })
+        .on("postgres_changes", { event: "*", schema: "public", table: "posts" }, () => loadPosts())
+        .on("postgres_changes", { event: "*", schema: "public", table: "account_requests" }, () => loadAccountRequests())
         .subscribe();
     }
 
-    // 啟動
     initAuthorProfile();
     loadPosts();
+    loadAccountRequests();
     subscribeRealtime();
   </script>
 </body>
