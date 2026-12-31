@@ -840,7 +840,6 @@
         const avatarColor = post.author_color || "#4F6D7A";
         const nick = post.author_nickname || "匿名";
 
-        // 客廳維持簡潔：只把「改編自：...」變成可點擊進入系譜頁的連結
         const parentLinkHtml = post.parent_id
           ? `<button type="button" onclick="openThreadView('${escapeHtml(post.parent_id)}')"
                class="text-xs text-purple-700 bg-purple-50 hover:bg-purple-100 rounded-lg px-2.5 py-1 inline-block text-left transition">
@@ -926,9 +925,9 @@
         const { error } = await sb.rpc("publish_post_with_quota", {
           p_id: postId,
           p_author_public_id: authSession.publicId,
+          p_token_hash: secretHash,
           p_author_nickname: authSession.nickname,
           p_author_color: authSession.color || "#4F6D7A",
-          p_secret_hash: secretHash,
           p_post_type: postType,
           p_title: title,
           p_content: content,
