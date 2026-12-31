@@ -4,675 +4,466 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>共筆客廳｜家人與 AI 寫作空間</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Supabase JS v2 -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
-    :root {
-      --bg: #f6f4ef;
-      --card: #ffffff;
-      --ink: #1f2933;
-      --muted: #616e7c;
-      --line: #e4e0d8;
-      --accent: #355c7d;
-      --accent-soft: #eaf1f6;
-      --warn-bg: #fff8e7;
-      --warn-line: #f0d58c;
-      --danger: #b42318;
+    /* 長文預設摺疊樣式 */
+    .post-content-collapsed {
+      max-height: 180px; /* 約顯示 6~8 行，可視喜好調整 */
+      overflow: hidden;
+      position: relative;
     }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: "Noto Sans TC", system-ui, -apple-system, sans-serif;
-      background: var(--bg);
-      color: var(--ink);
-      line-height: 1.65;
+
+    /* 底部漸層淡出效果，提示還有下文 */
+    .post-content-collapsed::after {
+      content: "";
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 56px;
+      background: linear-gradient(to bottom, rgba(255, 255, 255, 0), rgba(255, 255, 255, 1));
+      pointer-events: none;
     }
-    header {
-      position: sticky;
-      top: 0;
-      z-index: 20;
-      background: rgba(246, 244, 239, 0.94);
-      backdrop-filter: blur(8px);
-      border-bottom: 1px solid var(--line);
-    }
-    .nav {
-      max-width: 920px;
-      margin: 0 auto;
-      padding: 12px 16px;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      align-items: center;
-      justify-content: space-between;
-    }
-    .brand { font-weight: 700; font-size: 1.05rem; }
-    .badge {
-      font-size: 0.78rem;
-      padding: 2px 8px;
-      border-radius: 999px;
-      background: var(--accent-soft);
-      color: var(--accent);
-      margin-left: 6px;
-    }
-    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-    main { max-width: 920px; margin: 20px auto 64px; padding: 0 16px; }
-    .card {
-      background: var(--card);
-      border: 1px solid var(--line);
-      border-radius: 14px;
-      padding: 18px;
-      margin-bottom: 14px;
-    }
-    .notice {
-      background: var(--warn-bg);
-      border: 1px solid var(--warn-line);
-      border-radius: 12px;
-      padding: 12px 14px;
-      font-size: 0.9rem;
-      margin-bottom: 14px;
-    }
-    input, textarea, select {
-      width: 100%;
-      border: 1px solid var(--line);
-      border-radius: 10px;
-      padding: 10px 12px;
-      font: inherit;
-      background: #fff;
-      color: var(--ink);
-    }
-    textarea { min-height: 130px; resize: vertical; }
-    button {
-      border: 1px solid var(--line);
-      background: #fff;
-      color: var(--ink);
-      border-radius: 10px;
-      padding: 8px 14px;
-      font: inherit;
-      cursor: pointer;
-    }
-    button.primary {
-      background: var(--accent);
-      color: #fff;
-      border-color: var(--accent);
-    }
-    button.danger { color: var(--danger); border-color: #f3c7c3; }
-    button:disabled { opacity: 0.5; cursor: not-allowed; }
-    .meta { font-size: 0.85rem; color: var(--muted); }
-    .avatar {
-      width: 34px; height: 34px; border-radius: 50%;
-      display: inline-flex; align-items: center; justify-content: center;
-      color: #fff; font-weight: 700; flex: 0 0 auto;
-    }
-    .post-head { display: flex; justify-content: space-between; gap: 10px; align-items: center; }
-    .remix-tag {
-      display: inline-block;
-      font-size: 0.82rem;
-      background: var(--accent-soft);
-      color: var(--accent);
-      padding: 3px 9px;
-      border-radius: 8px;
-      margin-bottom: 8px;
-    }
-    .archived-box {
-      background: #f8f9fa;
-      border: 1px dashed #cbd5e1;
-      border-radius: 10px;
-      padding: 12px;
-      color: var(--muted);
-    }
-    .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(0,0,0,0.45);
-      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50;
-    }
-    .modal-backdrop.open { display: flex; }
-    .modal { width: 100%; max-width: 520px; background: #fff; border-radius: 14px; padding: 18px; }
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    @media (max-width: 640px) { .grid-2 { grid-template-columns: 1fr; } }
-    code { background: #f1f5f9; padding: 2px 6px; border-radius: 6px; font-size: 0.85rem; word-break: break-all; }
   </style>
 </head>
-<body>
-  <header>
-    <div class="nav">
-      <div class="row">
-        <span class="brand">共筆客廳</span>
-        <span id="modeBadge" class="badge">檢查連線中</span>
+<body class="bg-slate-50 text-slate-800 min-h-screen font-sans antialiased">
+
+  <!-- 頂部導覽列 -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-20">
+    <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+      <div>
+        <h1 class="text-lg font-bold text-slate-900 tracking-tight">共筆客廳</h1>
+        <p class="text-xs text-slate-500">支援多人共筆、改編系譜與長文自動摺疊</p>
       </div>
-      <div class="row">
-        <button onclick="switchView('feed')">動態牆</button>
-        <button onclick="switchView('mine')">我的主頁</button>
-        <button onclick="openAccountModal()">帳號／憑證</button>
-        <button onclick="exportJson()">匯出 JSON</button>
+      <div class="flex items-center gap-2">
+        <span id="sync-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-800">
+          <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+          連線檢查中…
+        </span>
       </div>
     </div>
   </header>
 
-  <main>
-    <div class="notice">
-      <strong>安全提醒：</strong>本空間為私人共筆實驗，安全性有限；請勿張貼身分證字號、密碼或敏感個資，也請勿透過本平台處理金錢往來。每人每日上限 30,000 字、發文間隔 10 秒。
-    </div>
+  <main class="max-w-3xl mx-auto px-4 py-6 space-y-6">
 
-    <section id="setupCard" class="card" style="display:none;">
-      <h2 style="margin-top:0;">建立你的客廳暱稱</h2>
-      <p class="meta">免註冊、免密碼。系統會為你產生公開 ID 與私密恢復碼（換手機可輸入恢復碼找回）。</p>
-      <div class="row">
-        <input id="initNickname" placeholder="輸入暱稱（例如：家裡老三、寫作實驗室）" maxlength="30" />
-        <button class="primary" onclick="createIdentity()">進入客廳</button>
+    <!-- 身分設定列 -->
+    <section class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+        <h2 class="text-sm font-semibold text-slate-700">我的作者身分（僅存於本機瀏覽器）</h2>
+        <span class="text-xs text-slate-400">憑證會轉成 SHA-256 雜湊後送往後端驗證</span>
       </div>
-    </section>
-
-    <section id="composerCard" class="card">
-      <div class="post-head" style="margin-bottom:10px;">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div>
-          <strong id="currentAuthorLabel">尚未建立身分</strong>
-          <span id="quotaLabel" class="meta" style="margin-left:8px;">今日已用 0 / 30,000 字</span>
+          <label class="block text-xs text-slate-500 mb-1">公開暱稱</label>
+          <input id="author-nickname" type="text" placeholder="例如：小宇"
+            class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" />
         </div>
-        <span id="cooldownLabel" class="meta"></span>
-      </div>
-
-      <div id="parentBanner" class="remix-tag" style="display:none;"></div>
-
-      <div class="grid-2" style="margin-bottom:10px;">
-        <select id="postType">
-          <option value="article">長文／小說章節</option>
-          <option value="remix">改編作（Remix）</option>
-          <option value="note">短動態／留言</option>
-        </select>
-        <input id="postTitle" placeholder="標題（短動態可留白）" maxlength="120" />
-      </div>
-
-      <textarea id="postContent" placeholder="寫下你的作品、改編段落，或對家人／AI 創作的短回應（單篇上限 30,000 字）..." oninput="updateCharCounter()"></textarea>
-      <div class="post-head" style="margin-top:10px;">
-        <span id="charCounter" class="meta">本次：0 / 30,000 字</span>
-        <div class="row">
-          <button id="cancelParentBtn" style="display:none;" onclick="clearParent()">取消改編/回覆</button>
-          <button id="publishBtn" class="primary" onclick="publishPost()">發布到客廳</button>
+        <div>
+          <label class="block text-xs text-slate-500 mb-1">公開 ID（英文/數字）</label>
+          <input id="author-id" type="text" placeholder="例如：yu_01"
+            class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-500 mb-1">編輯憑證（私密密碼）</label>
+          <input id="author-secret" type="password" placeholder="用於發文與歸檔驗證"
+            class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" />
         </div>
       </div>
     </section>
 
-    <section class="card">
-      <div class="grid-2">
-        <input id="searchInput" placeholder="搜尋暱稱、標題、摘要或內文..." oninput="renderPosts()" />
-        <select id="filterType" onchange="renderPosts()">
-          <option value="all">全部動態</option>
-          <option value="article">長文／小說</option>
-          <option value="remix">改編作</option>
-          <option value="note">短動態／留言</option>
-        </select>
+    <!-- 發文編輯器 -->
+    <section class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-sm font-semibold text-slate-700">發表新內容</h2>
+        <span id="char-counter" class="text-xs text-slate-400">0 / 30,000 字</span>
+      </div>
+
+      <!-- 改編提示列 -->
+      <div id="remix-banner" class="hidden mb-3 px-3 py-2 bg-indigo-50 border border-indigo-200 rounded-lg flex items-center justify-between text-xs text-indigo-700">
+        <span id="remix-banner-text">正在改編文章</span>
+        <button type="button" onclick="cancelRemix()" class="font-semibold hover:underline">取消改編</button>
+      </div>
+
+      <div class="space-y-3">
+        <div class="flex flex-wrap gap-2">
+          <select id="post-type" class="px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="article">原創長文</option>
+            <option value="note">短動態 / 隨筆</option>
+            <option value="remix">改編續寫</option>
+          </select>
+          <input id="post-title" type="text" placeholder="標題（短動態可留空）"
+            class="flex-1 min-w-[180px] px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+
+        <textarea id="post-content" rows="5" placeholder="寫下你想分享的內容…（超過 180 字在列表上會自動摺疊）"
+          class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-y"></textarea>
+
+        <div class="flex items-center justify-between gap-3">
+          <p id="status-msg" class="text-xs text-slate-500"></p>
+          <button id="publish-btn" type="button" onclick="publishPost()"
+            class="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium rounded-lg shadow-sm transition disabled:opacity-50">
+            發布到客廳
+          </button>
+        </div>
       </div>
     </section>
 
-    <section id="feedList"></section>
+    <!-- 篩選列 -->
+    <section class="flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-1.5 bg-white p-1 rounded-lg border border-slate-200 text-xs">
+        <button type="button" data-filter="active" onclick="setFilter('active')" class="filter-btn px-3 py-1.5 rounded-md font-medium bg-indigo-600 text-white">全部顯示</button>
+        <button type="button" data-filter="archived" onclick="setFilter('archived')" class="filter-btn px-3 py-1.5 rounded-md font-medium text-slate-600 hover:bg-slate-100">已歸檔</button>
+      </div>
+      <button type="button" onclick="loadPosts()" class="text-xs text-slate-500 hover:text-indigo-600 px-2 py-1">↻ 手動重新整理</button>
+    </section>
+
+    <!-- 貼文列表 -->
+    <section id="posts-container" class="space-y-4">
+      <p class="text-center text-sm text-slate-400 py-8">正在載入客廳貼文…</p>
+    </section>
   </main>
 
-  <!-- 帳號與恢復碼視窗 -->
-  <div id="accountModal" class="modal-backdrop" onclick="if(event.target===this)closeAccountModal()">
-    <div class="modal">
-      <h3 style="margin-top:0;">帳號與憑證</h3>
-      <p class="meta">公開 ID：<code id="modalPublicId"></code></p>
-      <p class="meta">私密恢復碼（請妥善保存，勿貼給他人）：<code id="modalSecretToken"></code></p>
-      <div class="row" style="margin-bottom:12px;">
-        <input id="editNickname" placeholder="修改暱稱" maxlength="30" />
-        <button onclick="saveNickname()">儲存暱稱</button>
-      </div>
-      <hr style="border:0;border-top:1px solid var(--line);margin:14px 0;" />
-      <p class="meta">用恢復碼還原帳號（換裝置／無痕測試）：</p>
-      <div class="row">
-        <input id="restorePublicId" placeholder="貼上公開 ID" />
-        <input id="restoreSecretToken" placeholder="貼上私密恢復碼" />
-        <button class="primary" onclick="restoreIdentity()">還原</button>
-      </div>
-      <div style="text-align:right;margin-top:14px;">
-        <button onclick="closeAccountModal()">關閉</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- 歸檔／刪除視窗 -->
-  <div id="archiveModal" class="modal-backdrop" onclick="if(event.target===this)closeArchiveModal()">
-    <div class="modal">
-      <h3 style="margin-top:0;">精簡歸檔或刪除貼文</h3>
-      <p class="meta">保留改編系譜不中斷；可精簡成摘要＋B站等外連，或僅留刪除日期提示。</p>
-      <label class="meta">摘要（最多 300 字）</label>
-      <textarea id="archiveSummary" style="min-height:80px;margin-bottom:10px;" maxlength="300"></textarea>
-      <label class="meta">外部平台連結（選填，僅支援 http/https）</label>
-      <input id="archiveUrl" placeholder="https://www.bilibili.com/..." style="margin-bottom:12px;" />
-      <div class="row" style="justify-content:space-between;">
-        <button class="danger" onclick="submitArchive('delete')">僅留刪除時間提示</button>
-        <div class="row">
-          <button onclick="closeArchiveModal()">取消</button>
-          <button class="primary" onclick="submitArchive('archive')">精簡為摘要＋外連</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
   <script>
-    // TODO: 替換為你的 Supabase 專案設定
+    // =========================================================================
+    // 1. Supabase 連線設定（請把下面的 SUPABASE_ANON_KEY 換成你的 Publishable key）
+    // =========================================================================
     const SUPABASE_URL = "https://xpzihbhacvxzjqshqkgm.supabase.co";
     const SUPABASE_ANON_KEY = "sb_publishable_WUJ71GkPwXxK-2loLaFNOQ_J5iD3vLh";
-    const DAILY_LIMIT = 30000;
-    const COOLDOWN_SEC = 10;
 
-    const LOCAL_KEYS = {
-      identity: "cowrite_identity_v1",
-      posts: "cowrite_posts_v1",
-      usage: "cowrite_usage_v1"
-    };
-
-    const COLORS = ["#355c7d", "#6c5b7b", "#2a7b76", "#9b5de5", "#b56576", "#4a6fa5"];
-    const hasSupabaseConfig =
+    const isConfigured =
       SUPABASE_URL.startsWith("https://") &&
-      !SUPABASE_URL.includes("YOUR_PROJECT_ID") &&
-      SUPABASE_ANON_KEY !== "YOUR_SUPABASE_ANON_KEY";
+      SUPABASE_ANON_KEY &&
+      !SUPABASE_ANON_KEY.includes("貼上你的") &&
+      !SUPABASE_ANON_KEY.startsWith("sb_secret_");
 
-    const sb = hasSupabaseConfig ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+    const sb = isConfigured ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
 
-    let identity = loadIdentity();
-    let posts = [];
-    let currentView = "feed";
-    let parentTarget = null;
-    let archivingPostId = null;
-    let lastLocalPostAt = 0;
+    // 狀態管理
+    let allPosts = [];
+    let currentFilter = "active";
+    let remixParentId = null;
 
-    function randomId(prefix) {
-      if (crypto?.randomUUID) return `${prefix}_${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`;
-      const arr = new Uint8Array(12);
-      crypto.getRandomValues(arr);
-      return `${prefix}_${Array.from(arr, b => b.toString(16).padStart(2, "0")).join("")}`;
+    // 載入本機記憶的作者資訊
+    const nicknameInput = document.getElementById("author-nickname");
+    const authorIdInput = document.getElementById("author-id");
+    const secretInput = document.getElementById("author-secret");
+    const contentInput = document.getElementById("post-content");
+    const charCounter = document.getElementById("char-counter");
+    const syncBadge = document.getElementById("sync-badge");
+    const statusMsg = document.getElementById("status-msg");
+
+    function initAuthorProfile() {
+      nicknameInput.value = localStorage.getItem("cw_nickname") || "";
+      authorIdInput.value = localStorage.getItem("cw_author_id") || "";
+      secretInput.value = localStorage.getItem("cw_secret") || "";
+
+      [nicknameInput, authorIdInput, secretInput].forEach((el) => {
+        el.addEventListener("input", () => {
+          localStorage.setItem("cw_nickname", nicknameInput.value.trim());
+          localStorage.setItem("cw_author_id", authorIdInput.value.trim());
+          localStorage.setItem("cw_secret", secretInput.value);
+        });
+      });
+
+      contentInput.addEventListener("input", () => {
+        const len = contentInput.value.length;
+        charCounter.textContent = `${len.toLocaleString()} / 30,000 字`;
+        charCounter.className = len > 30000 ? "text-xs text-red-600 font-semibold" : "text-xs text-slate-400";
+      });
     }
 
+    // 計算 SHA-256 雜湊
     async function sha256Hex(text) {
-      const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
-      return Array.from(new Uint8Array(buf), b => b.toString(16).padStart(2, "0")).join("");
+      const data = new TextEncoder().encode(text);
+      const hashBuffer = await crypto.subtle.digest("SHA-256", data);
+      return Array.from(new Uint8Array(hashBuffer))
+        .map((b) => b.toString(16).padStart(2, "0"))
+        .join("");
     }
 
-    function loadIdentity() {
-      try {
-        return JSON.parse(localStorage.getItem(LOCAL_KEYS.identity) || "null");
-      } catch {
-        return null;
-      }
-    }
-
-    function saveIdentity(obj) {
-      identity = obj;
-      localStorage.setItem(LOCAL_KEYS.identity, JSON.stringify(obj));
-    }
-
-    function createIdentity() {
-      const nick = document.getElementById("initNickname").value.trim();
-      if (!nick) return alert("請先輸入暱稱");
-      saveIdentity({
-        public_id: randomId("u"),
-        secret_token: randomId("sec"),
-        nickname: nick,
-        color: COLORS[Math.floor(Math.random() * COLORS.length)]
-      });
-      syncUiIdentity();
-    }
-
-    function saveNickname() {
-      if (!identity) return;
-      const nick = document.getElementById("editNickname").value.trim();
-      if (!nick) return;
-      saveIdentity({ ...identity, nickname: nick });
-      syncUiIdentity();
-      alert("已更新本機暱稱（下次發文會帶入新暱稱）。");
-    }
-
-    function restoreIdentity() {
-      const pub = document.getElementById("restorePublicId").value.trim();
-      const sec = document.getElementById("restoreSecretToken").value.trim();
-      if (!pub || !sec) return alert("請同時輸入公開 ID 與私密恢復碼");
-      saveIdentity({
-        public_id: pub,
-        secret_token: sec,
-        nickname: identity?.nickname || "已還原訪客",
-        color: identity?.color || COLORS[0]
-      });
-      syncUiIdentity();
-      closeAccountModal();
-      alert("已還原帳號憑證");
-    }
-
-    function syncUiIdentity() {
-      const setup = document.getElementById("setupCard");
-      const composer = document.getElementById("composerCard");
-      const label = document.getElementById("currentAuthorLabel");
-      if (!identity) {
-        setup.style.display = "block";
-        composer.style.display = "none";
-        label.textContent = "尚未建立身分";
-      } else {
-        setup.style.display = "none";
-        composer.style.display = "block";
-        label.textContent = `${identity.nickname}（${identity.public_id}）`;
-      }
-      refreshQuotaLabel();
-    }
-
-    function todayKey() {
-      const d = new Date();
-      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-    }
-
-    function getLocalUsage() {
-      try {
-        const all = JSON.parse(localStorage.getItem(LOCAL_KEYS.usage) || "{}");
-        return all[`${identity?.public_id || "anon"}_${todayKey()}`] || 0;
-      } catch {
-        return 0;
-      }
-    }
-
-    function addLocalUsage(chars) {
-      const all = JSON.parse(localStorage.getItem(LOCAL_KEYS.usage) || "{}");
-      const k = `${identity?.public_id || "anon"}_${todayKey()}`;
-      all[k] = (all[k] || 0) + chars;
-      localStorage.setItem(LOCAL_KEYS.usage, JSON.stringify(all));
-    }
-
-    async function refreshQuotaLabel() {
-      const el = document.getElementById("quotaLabel");
-      if (!identity) return;
-      if (sb) {
-        const { data } = await sb
-          .from("daily_usage")
-          .select("char_count")
-          .eq("author_public_id", identity.public_id)
-          .eq("usage_date", todayKey())
-          .maybeSingle();
-        const used = data?.char_count || 0;
-        el.textContent = `今日已用 ${used.toLocaleString()} / ${DAILY_LIMIT.toLocaleString()} 字`;
-      } else {
-        el.textContent = `今日已用 ${getLocalUsage().toLocaleString()} / ${DAILY_LIMIT.toLocaleString()} 字（本機）`;
-      }
-    }
-
-    function updateCharCounter() {
-      const len = document.getElementById("postContent").value.length;
-      const el = document.getElementById("charCounter");
-      el.textContent = `本次：${len.toLocaleString()} / ${DAILY_LIMIT.toLocaleString()} 字`;
-      el.style.color = len > DAILY_LIMIT ? "var(--danger)" : "var(--muted)";
-    }
-
-    function setParent(postId, type) {
-      const target = posts.find(p => p.id === postId);
-      if (!target) return;
-      parentTarget = target;
-      document.getElementById("postType").value = type;
-      const banner = document.getElementById("parentBanner");
-      banner.style.display = "inline-block";
-      banner.textContent = `${type === "remix" ? "🔄 改編自" : "💬 回應"} ${target.author_nickname}：${target.title || target.content.slice(0, 24)}`;
-      document.getElementById("cancelParentBtn").style.display = "inline-block";
-      document.getElementById("postContent").focus();
-    }
-
-    function clearParent() {
-      parentTarget = null;
-      document.getElementById("parentBanner").style.display = "none";
-      document.getElementById("cancelParentBtn").style.display = "none";
-    }
-
-    async function publishPost() {
-      if (!identity) return alert("請先建立暱稱");
-      const type = document.getElementById("postType").value;
-      const title = document.getElementById("postTitle").value.trim();
-      const content = document.getElementById("postContent").value.trim();
-      if (!content) return alert("請輸入內容");
-      if (content.length > DAILY_LIMIT) return alert("單篇字數超過 30,000 字上限");
-
-      const now = Date.now();
-      if (now - lastLocalPostAt < COOLDOWN_SEC * 1000) {
-        return alert(`請稍候 ${Math.ceil((COOLDOWN_SEC * 1000 - (now - lastLocalPostAt)) / 1000)} 秒再發布`);
-      }
-
-      const btn = document.getElementById("publishBtn");
-      btn.disabled = true;
-      try {
-        const postId = randomId("p");
-        if (sb) {
-          const tokenHash = await sha256Hex(identity.secret_token);
-          const { error } = await sb.rpc("publish_post_with_quota", {
-            p_id: postId,
-            p_author_public_id: identity.public_id,
-            p_token_hash: tokenHash,
-            p_author_nickname: identity.nickname,
-            p_author_color: identity.color,
-            p_post_type: type,
-            p_title: title,
-            p_content: content,
-            p_parent_id: parentTarget ? parentTarget.id : null
-          });
-          if (error) throw error;
-          await loadPosts();
-        } else {
-          if (getLocalUsage() + content.length > DAILY_LIMIT) {
-            return alert("今日本機字數已達 30,000 字上限");
-          }
-          const newPost = {
-            id: postId,
-            author_public_id: identity.public_id,
-            author_nickname: identity.nickname,
-            author_color: identity.color,
-            post_type: type,
-            title,
-            content,
-            summary: "",
-            external_url: "",
-            status: "active",
-            deleted_at: null,
-            parent_id: parentTarget ? parentTarget.id : null,
-            char_count: content.length,
-            created_at: new Date().toISOString()
-          };
-          posts = [newPost, ...posts];
-          localStorage.setItem(LOCAL_KEYS.posts, JSON.stringify(posts));
-          addLocalUsage(content.length);
-          renderPosts();
-        }
-        lastLocalPostAt = Date.now();
-        document.getElementById("postTitle").value = "";
-        document.getElementById("postContent").value = "";
-        updateCharCounter();
-        clearParent();
-        refreshQuotaLabel();
-      } catch (err) {
-        const msg = String(err?.message || err);
-        if (msg.includes("DAILY_QUOTA_EXCEEDED")) alert("已達今日 30,000 字上限");
-        else if (msg.includes("COOLDOWN_ACTIVE")) alert("發文太快，請等 10 秒再試");
-        else if (msg.includes("TOKEN_MISMATCH")) alert("此公開 ID 與本機恢復碼不符");
-        else alert("發布失敗：" + msg);
-      } finally {
-        btn.disabled = false;
-      }
-    }
-
-    function openArchiveModal(postId) {
-      const p = posts.find(x => x.id === postId);
-      if (!p) return;
-      archivingPostId = postId;
-      document.getElementById("archiveSummary").value = p.summary || "";
-      document.getElementById("archiveUrl").value = p.external_url || "";
-      document.getElementById("archiveModal").classList.add("open");
-    }
-
-    function closeArchiveModal() {
-      archivingPostId = null;
-      document.getElementById("archiveModal").classList.remove("open");
-    }
-
-    async function submitArchive(mode) {
-      if (!identity || !archivingPostId) return;
-      const summary = document.getElementById("archiveSummary").value.trim();
-      const url = document.getElementById("archiveUrl").value.trim();
-      if (url && !/^https?:\/\//i.test(url)) return alert("連結必須以 http:// 或 https:// 開頭");
-
-      try {
-        if (sb) {
-          const tokenHash = await sha256Hex(identity.secret_token);
-          const { error } = await sb.rpc("manage_post_archive", {
-            p_post_id: archivingPostId,
-            p_author_public_id: identity.public_id,
-            p_token_hash: tokenHash,
-            p_mode: mode,
-            p_summary: summary,
-            p_external_url: url
-          });
-          if (error) throw error;
-          await loadPosts();
-        } else {
-          posts = posts.map(p => {
-            if (p.id !== archivingPostId || p.author_public_id !== identity.public_id) return p;
-            if (mode === "archive") {
-              return { ...p, status: "archived", content: "", summary, external_url: url, char_count: 0 };
-            }
-            return { ...p, status: "deleted", content: "", summary: "", external_url: "", deleted_at: new Date().toISOString(), char_count: 0 };
-          });
-          localStorage.setItem(LOCAL_KEYS.posts, JSON.stringify(posts));
-          renderPosts();
-        }
-        closeArchiveModal();
-      } catch (err) {
-        alert("操作失敗：" + (err?.message || err));
-      }
-    }
-
-    async function loadPosts() {
-      if (sb) {
-        const { data, error } = await sb
-          .from("posts")
-          .select("*")
-          .order("created_at", { ascending: false })
-          .limit(200);
-        if (!error && data) {
-          posts = data;
-          renderPosts();
-        }
-      } else {
-        try {
-          posts = JSON.parse(localStorage.getItem(LOCAL_KEYS.posts) || "[]");
-        } catch {
-          posts = [];
-        }
-        renderPosts();
-      }
-    }
-
+    // HTML 安全轉義（避免 XSS 攻擊）
     function escapeHtml(str) {
       return String(str || "")
         .replace(/&/g, "&amp;")
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
     }
 
-    function renderPosts() {
-      const q = document.getElementById("searchInput").value.trim().toLowerCase();
-      const filter = document.getElementById("filterType").value;
-      const list = document.getElementById("feedList");
+    function setSyncBadge(online, text) {
+      if (online) {
+        syncBadge.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800";
+        syncBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span>${text}`;
+      } else {
+        syncBadge.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-800";
+        syncBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500"></span>${text}`;
+      }
+    }
 
-      const byId = new Map(posts.map(p => [p.id, p]));
-      const filtered = posts.filter(p => {
-        if (currentView === "mine" && (!identity || p.author_public_id !== identity.public_id)) return false;
-        if (filter !== "all" && p.post_type !== filter) return false;
-        if (!q) return true;
-        const hay = `${p.author_nickname} ${p.title} ${p.content} ${p.summary}`.toLowerCase();
-        return hay.includes(q);
-      });
+    function showStatus(msg, isError = false) {
+      statusMsg.textContent = msg;
+      statusMsg.className = isError ? "text-xs text-red-600 font-medium" : "text-xs text-emerald-600 font-medium";
+    }
 
-      if (!filtered.length) {
-        list.innerHTML = `<div class="card meta" style="text-align:center;">目前沒有符合的動態，歡迎發布第一則內容。</div>`;
+    // 讀取貼文
+    async function loadPosts() {
+      const container = document.getElementById("posts-container");
+      if (!sb) {
+        setSyncBadge(false, "尚未填入金鑰");
+        container.innerHTML = `
+          <div class="bg-amber-50 border border-amber-200 rounded-xl p-4 text-sm text-amber-800">
+            請先在 <code>index.html</code> 中把 <code>SUPABASE_ANON_KEY</code> 換成你的 <code>sb_publishable_...</code> 金鑰。
+          </div>`;
         return;
       }
 
-      list.innerHTML = filtered.map(p => {
-        const parent = p.parent_id ? byId.get(p.parent_id) : null;
-        const isMine = identity && p.author_public_id === identity.public_id;
-        const typeLabel = p.post_type === "article" ? "長文" : p.post_type === "remix" ? "改編" : "短動態";
-        const dateText = new Date(p.created_at).toLocaleString("zh-TW");
+      const { data, error } = await sb
+        .from("posts")
+        .select("*")
+        .neq("status", "deleted")
+        .order("created_at", { ascending: false });
 
-        let bodyHtml = "";
-        if (p.status === "deleted") {
-          const delDate = p.deleted_at ? new Date(p.deleted_at).toLocaleDateString("zh-TW") : "近期";
-          bodyHtml = `<div class="archived-box">此貼文已於 ${escapeHtml(delDate)} 刪除，以釋放創作空間（保留改編系譜）。</div>`;
-        } else if (p.status === "archived") {
-          const safeUrl = /^https?:\/\//i.test(p.external_url || "") ? escapeHtml(p.external_url) : "";
-          bodyHtml = `
-            <div class="archived-box">
-              <div><strong>已精簡為摘要</strong>：${escapeHtml(p.summary || "（無摘要）")}</div>
-              ${safeUrl ? `<div style="margin-top:6px;"><a href="${safeUrl}" target="_blank" rel="noopener noreferrer">前往外部平台查看全文 ↗</a></div>` : ""}
-            </div>`;
-        } else {
-          bodyHtml = `<div style="white-space:pre-wrap;">${escapeHtml(p.content)}</div>`;
-        }
+      if (error) {
+        setSyncBadge(false, "讀取失敗");
+        container.innerHTML = `<p class="text-sm text-red-600">載入錯誤：${escapeHtml(error.message)}</p>`;
+        return;
+      }
 
-        return `
-          <article class="card">
-            <div class="post-head" style="margin-bottom:8px;">
-              <div class="row">
-                <span class="avatar" style="background:${escapeHtml(p.author_color || "#355c7d")}">${escapeHtml((p.author_nickname || "?").slice(0, 1))}</span>
-                <div>
-                  <strong>${escapeHtml(p.author_nickname)}</strong>
-                  <span class="badge">${typeLabel}</span>
-                  <div class="meta">${dateText} · ${escapeHtml(p.author_public_id)}</div>
-                </div>
-              </div>
-              ${isMine && p.status === "active" ? `<button onclick="openArchiveModal('${p.id}')">精簡／刪除</button>` : ""}
-            </div>
-            ${parent ? `<div class="remix-tag">↳ 關聯自 ${escapeHtml(parent.author_nickname)}：${escapeHtml(parent.title || parent.content.slice(0, 20))}</div>` : ""}
-            ${p.title ? `<h3 style="margin:6px 0 8px;">${escapeHtml(p.title)}</h3>` : ""}
-            ${bodyHtml}
-            <div class="row" style="margin-top:12px;">
-              <button onclick="setParent('${p.id}', 'remix')">🔄 改編此篇</button>
-              <button onclick="setParent('${p.id}', 'note')">💬 短動態回應</button>
-            </div>
-          </article>`;
-      }).join("");
-    }
-
-    function switchView(view) {
-      currentView = view;
+      allPosts = data || [];
+      setSyncBadge(true, "Supabase 雲端同步");
       renderPosts();
     }
 
-    function openAccountModal() {
-      if (!identity) return alert("請先建立暱稱");
-      document.getElementById("modalPublicId").textContent = identity.public_id;
-      document.getElementById("modalSecretToken").textContent = identity.secret_token;
-      document.getElementById("editNickname").value = identity.nickname;
-      document.getElementById("accountModal").classList.add("open");
-    }
-
-    function closeAccountModal() {
-      document.getElementById("accountModal").classList.remove("open");
-    }
-
-    function exportJson() {
-      const blob = new Blob([JSON.stringify({ exported_at: new Date().toISOString(), posts }, null, 2)], {
-        type: "application/json"
+    // 切換篩選（全部 / 已歸檔）
+    function setFilter(filter) {
+      currentFilter = filter;
+      document.querySelectorAll(".filter-btn").forEach((btn) => {
+        const active = btn.dataset.filter === filter;
+        btn.className = active
+          ? "filter-btn px-3 py-1.5 rounded-md font-medium bg-indigo-600 text-white"
+          : "filter-btn px-3 py-1.5 rounded-md font-medium text-slate-600 hover:bg-slate-100";
       });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = `cowrite-backup-${todayKey()}.json`;
-      a.click();
+      renderPosts();
     }
 
-    async function init() {
-      const badge = document.getElementById("modeBadge");
-      badge.textContent = sb ? "Supabase 雲端同步" : "本機離線模式（待填金鑰）";
-      syncUiIdentity();
-      await loadPosts();
+    // 渲染貼文列表（含長文自動摺疊邏輯）
+    function renderPosts() {
+      const container = document.getElementById("posts-container");
+      const filtered = allPosts.filter((p) => p.status === currentFilter);
 
-      if (sb) {
-        sb.channel("public:posts")
-          .on("postgres_changes", { event: "*", schema: "public", table: "posts" }, () => loadPosts())
-          .subscribe();
+      if (filtered.length === 0) {
+        container.innerHTML = `<p class="text-center text-sm text-slate-400 py-8">目前沒有符合條件的貼文。</p>`;
+        return;
+      }
+
+      const postMap = new Map(allPosts.map((p) => [p.id, p]));
+
+      container.innerHTML = filtered.map((post) => {
+        const typeLabel =
+          post.post_type === "remix" ? "改編續寫" :
+          post.post_type === "note" ? "短動態" : "原創長文";
+        const typeBadgeColor =
+          post.post_type === "remix" ? "bg-purple-100 text-purple-700" :
+          post.post_type === "note" ? "bg-sky-100 text-sky-700" : "bg-slate-100 text-slate-700";
+
+        const parentPost = post.parent_id ? postMap.get(post.parent_id) : null;
+        const parentHtml = post.parent_id
+          ? `<div class="text-xs text-purple-700 bg-purple-50 border border-purple-100 rounded-md px-2.5 py-1 mb-2 inline-block">
+               ↳ 改編自：${parentPost ? escapeHtml(parentPost.title || parentPost.author_nickname + " 的貼文") : escapeHtml(post.parent_id)}
+             </div>`
+          : "";
+
+        // 超過 180 字就自動摺疊
+        const rawContent = post.content || "";
+        const isLongPost = rawContent.length > 180;
+        const collapsedClass = isLongPost ? "post-content-collapsed" : "";
+
+        const createdAtStr = post.created_at
+          ? new Date(post.created_at).toLocaleString("zh-TW", { hour12: false })
+          : "";
+
+        return `
+          <article id="card-${escapeHtml(post.id)}" class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+            <div class="flex items-start justify-between gap-2 mb-2">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="w-2.5 h-2.5 rounded-full" style="background-color: ${escapeHtml(post.author_color || "#4F6D7A")}"></span>
+                <span class="text-sm font-semibold text-slate-800">${escapeHtml(post.author_nickname || "匿名")}</span>
+                <span class="text-xs text-slate-400">@${escapeHtml(post.author_public_id || "")}</span>
+                <span class="text-xs px-2 py-0.5 rounded-full font-medium ${typeBadgeColor}">${typeLabel}</span>
+              </div>
+              <span class="text-xs text-slate-400 shrink-0">${createdAtStr}</span>
+            </div>
+
+            ${parentHtml}
+
+            ${post.title ? `<h3 class="text-base font-bold text-slate-900 mb-2">${escapeHtml(post.title)}</h3>` : ""}
+
+            <div id="content-${escapeHtml(post.id)}" class="text-sm text-slate-700 leading-relaxed whitespace-pre-wrap break-words ${collapsedClass}">${escapeHtml(rawContent)}</div>
+
+            ${isLongPost ? `
+              <button
+                type="button"
+                class="mt-2 text-xs font-semibold text-indigo-600 hover:text-indigo-800 hover:underline"
+                onclick="togglePostExpand('${escapeHtml(post.id)}', this)"
+              >
+                展開全文 ▾
+              </button>
+            ` : ""}
+
+            <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+              <span>${rawContent.length.toLocaleString()} 字</span>
+              <div class="flex items-center gap-3">
+                ${post.status === "active"
+                  ? `<button type="button" onclick="startRemix('${escapeHtml(post.id)}', '${escapeHtml((post.title || post.author_nickname + " 的貼文").replace(/'/g, ""))}')" class="hover:text-indigo-600 font-medium">改編續寫</button>`
+                  : ""}
+                <button type="button" onclick="manageArchive('${escapeHtml(post.id)}', '${post.status === "active" ? "archive" : "restore"}')" class="hover:text-amber-600">
+                  ${post.status === "active" ? "歸檔" : "取消歸檔"}
+                </button>
+                <button type="button" onclick="manageArchive('${escapeHtml(post.id)}', 'delete')" class="hover:text-red-600">刪除</button>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    // 切換長文摺疊／展開狀態
+    function togglePostExpand(postId, btn) {
+      const el = document.getElementById(`content-${postId}`);
+      if (!el) return;
+
+      const isCollapsed = el.classList.toggle("post-content-collapsed");
+      btn.textContent = isCollapsed ? "展開全文 ▾" : "收合內文 ▴";
+
+      // 收合時平滑捲回該篇貼文開頭，避免讀完長文迷失位置
+      if (isCollapsed) {
+        const card = document.getElementById(`card-${postId}`);
+        if (card) card.scrollIntoView({ behavior: "smooth", block: "nearest" });
       }
     }
 
-    init();
+    // 改編功能
+    function startRemix(parentId, parentTitle) {
+      remixParentId = parentId;
+      document.getElementById("post-type").value = "remix";
+      document.getElementById("remix-banner-text").textContent = `正在改編：${parentTitle}`;
+      document.getElementById("remix-banner").classList.remove("hidden");
+      document.getElementById("post-content").focus();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function cancelRemix() {
+      remixParentId = null;
+      document.getElementById("remix-banner").classList.add("hidden");
+    }
+
+    // 發布貼文（呼叫後端 RPC）
+    async function publishPost() {
+      if (!sb) return showStatus("尚未設定 Supabase 金鑰", true);
+
+      const nickname = nicknameInput.value.trim();
+      const publicId = authorIdInput.value.trim();
+      const secret = secretInput.value;
+      const postType = document.getElementById("post-type").value;
+      const title = document.getElementById("post-title").value.trim();
+      const content = contentInput.value.trim();
+
+      if (!nickname || !publicId || !secret) {
+        return showStatus("請先填寫公開暱稱、公開 ID 與編輯憑證。", true);
+      }
+      if (!content) {
+        return showStatus("內文不能是空白的喔。", true);
+      }
+      if (content.length > 30000) {
+        return showStatus("超過單篇 30,000 字上限。", true);
+      }
+
+      const btn = document.getElementById("publish-btn");
+      btn.disabled = true;
+      showStatus("正在發布…");
+
+      try {
+        const secretHash = await sha256Hex(secret);
+        const postId = "p_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
+
+        const { error } = await sb.rpc("publish_post_with_quota", {
+          p_id: postId,
+          p_author_public_id: publicId,
+          p_author_nickname: nickname,
+          p_author_color: "#4F6D7A",
+          p_secret_hash: secretHash,
+          p_post_type: postType,
+          p_title: title,
+          p_content: content,
+          p_summary: content.slice(0, 120),
+          p_external_url: "",
+          p_parent_id: remixParentId
+        });
+
+        if (error) {
+          showStatus(`發布失敗：${error.message}`, true);
+        } else {
+          document.getElementById("post-title").value = "";
+          contentInput.value = "";
+          charCounter.textContent = "0 / 30,000 字";
+          cancelRemix();
+          showStatus("發布成功！");
+          await loadPosts();
+        }
+      } catch (err) {
+        showStatus(`發生錯誤：${err.message}`, true);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    // 歸檔 / 取消歸檔 / 軟刪除
+    async function manageArchive(postId, action) {
+      if (!sb) return;
+      const publicId = authorIdInput.value.trim();
+      const secret = secretInput.value;
+
+      if (!publicId || !secret) {
+        alert("請先在上方填寫你的公開 ID 與編輯憑證，才能操作歸檔或刪除。");
+        return;
+      }
+      if (action === "delete" && !confirm("確定要刪除這篇貼文嗎？")) return;
+
+      const secretHash = await sha256Hex(secret);
+      const { error } = await sb.rpc("manage_post_archive", {
+        p_post_id: postId,
+        p_author_public_id: publicId,
+        p_secret_hash: secretHash,
+        p_action: action,
+        p_summary: "",
+        p_external_url: ""
+      });
+
+      if (error) {
+        alert(`操作失敗：${error.message}`);
+      } else {
+        await loadPosts();
+      }
+    }
+
+    // 訂閱 Supabase Realtime
+    function subscribeRealtime() {
+      if (!sb) return;
+      sb.channel("posts-realtime")
+        .on("postgres_changes", { event: "*", schema: "public", table: "posts" }, () => {
+          loadPosts();
+        })
+        .subscribe();
+    }
+
+    // 啟動
+    initAuthorProfile();
+    loadPosts();
+    subscribeRealtime();
   </script>
 </body>
 </html>
