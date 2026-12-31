@@ -107,77 +107,95 @@
       </div>
     </aside>
 
-    <!-- 中央動態牆 / 個人主頁 -->
+    <!-- 中央動態牆 / 個人主頁 / 引用系譜頁 -->
     <section class="lg:col-span-6 space-y-4">
 
-      <!-- 個人主頁 Banner（點使用者暱稱後顯示） -->
-      <div id="profile-banner" class="hidden bg-white rounded-2xl border border-slate-200/80 overflow-hidden shadow-xs">
-        <div class="h-24 bg-gradient-to-r from-indigo-500 via-sky-500 to-emerald-400"></div>
-        <div class="px-5 pb-4 -mt-8 flex flex-wrap items-end justify-between gap-3">
-          <div class="flex items-end gap-3">
-            <div id="profile-banner-avatar" class="w-16 h-16 rounded-full ring-4 ring-white bg-indigo-600 text-white text-xl font-bold flex items-center justify-center">
-              U
-            </div>
-            <div class="pb-1">
-              <h2 id="profile-banner-name" class="text-lg font-bold text-slate-900">使用者</h2>
-              <p id="profile-banner-meta" class="text-xs text-slate-500 font-mono">@id · 0 篇</p>
-            </div>
-          </div>
+      <!-- 引用系譜專頁（點「改編自：...」進入） -->
+      <div id="thread-view" class="hidden space-y-4">
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-xs flex items-center justify-between gap-2">
           <button type="button" onclick="switchView('feed')"
             class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700">
             ← 回客廳動態
           </button>
-        </div>
-      </div>
-
-      <!-- 發文盒（FB 風格） -->
-      <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-xs space-y-3">
-        <div class="flex items-center justify-between">
-          <span class="text-sm font-bold text-slate-800">在客廳分享新動態</span>
-          <span id="char-counter" class="text-xs text-slate-400">0 / 30,000 字</span>
-        </div>
-
-        <div id="remix-banner" class="hidden px-3 py-2 bg-indigo-50 border border-indigo-200 rounded-xl flex items-center justify-between text-xs text-indigo-700">
-          <span id="remix-banner-text">正在改編文章</span>
-          <button type="button" onclick="cancelRemix()" class="font-semibold hover:underline">取消</button>
-        </div>
-
-        <div class="flex flex-wrap gap-2">
-          <select id="post-type" class="px-3 py-1.5 text-xs border border-slate-200 rounded-xl bg-slate-50 font-medium">
-            <option value="article">原創長文</option>
-            <option value="note">短動態</option>
-            <option value="remix">改編續寫</option>
-          </select>
-          <input id="post-title" type="text" placeholder="標題（短動態可留空）"
-            class="flex-1 min-w-[160px] px-3 py-1.5 text-xs border border-slate-200 rounded-xl bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-        </div>
-
-        <textarea id="post-content" rows="4" placeholder="在想些什麼？超過 180 字在客廳會自動摺疊…"
-          class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-y"></textarea>
-
-        <div class="flex items-center justify-between gap-2">
-          <p id="status-msg" class="text-xs text-slate-500 truncate"></p>
-          <button id="publish-btn" type="button" onclick="publishPost()"
-            class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-xs transition disabled:opacity-50 shrink-0">
-            發布
+          <button type="button" onclick="copyThreadLink()"
+            class="px-3 py-1.5 rounded-lg text-xs font-semibold text-indigo-600 hover:bg-indigo-50">
+            複製系譜連結
           </button>
         </div>
+        <div id="thread-content" class="space-y-4"></div>
       </div>
 
-      <!-- 客廳篩選列 -->
-      <div class="flex items-center justify-between gap-2 px-1">
-        <div class="flex items-center gap-1.5">
-          <button type="button" data-filter="active" onclick="setFilter('active')"
-            class="filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-indigo-600 text-white">最新動態</button>
-          <button type="button" data-filter="archived" onclick="setFilter('archived')"
-            class="filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white text-slate-600 hover:bg-slate-100">已歸檔</button>
+      <!-- 客廳 / 成員主頁容器 -->
+      <div id="feed-view" class="space-y-4">
+        <!-- 個人主頁 Banner（點使用者暱稱後顯示） -->
+        <div id="profile-banner" class="hidden bg-white rounded-2xl border border-slate-200/80 overflow-hidden shadow-xs">
+          <div class="h-24 bg-gradient-to-r from-indigo-500 via-sky-500 to-emerald-400"></div>
+          <div class="px-5 pb-4 -mt-8 flex flex-wrap items-end justify-between gap-3">
+            <div class="flex items-end gap-3">
+              <div id="profile-banner-avatar" class="w-16 h-16 rounded-full ring-4 ring-white bg-indigo-600 text-white text-xl font-bold flex items-center justify-center">
+                U
+              </div>
+              <div class="pb-1">
+                <h2 id="profile-banner-name" class="text-lg font-bold text-slate-900">使用者</h2>
+                <p id="profile-banner-meta" class="text-xs text-slate-500 font-mono">@id · 0 篇</p>
+              </div>
+            </div>
+            <button type="button" onclick="switchView('feed')"
+              class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700">
+              ← 回客廳動態
+            </button>
+          </div>
         </div>
-        <button type="button" onclick="loadPosts()" class="text-xs text-slate-500 hover:text-indigo-600">↻ 重新整理</button>
-      </div>
 
-      <!-- 貼文列表 -->
-      <div id="posts-container" class="space-y-4">
-        <p class="text-center text-sm text-slate-400 py-10">正在載入客廳動態…</p>
+        <!-- 發文盒（FB 風格） -->
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-xs space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-sm font-bold text-slate-800">在客廳分享新動態</span>
+            <span id="char-counter" class="text-xs text-slate-400">0 / 30,000 字</span>
+          </div>
+
+          <div id="remix-banner" class="hidden px-3 py-2 bg-indigo-50 border border-indigo-200 rounded-xl flex items-center justify-between text-xs text-indigo-700">
+            <span id="remix-banner-text">正在改編文章</span>
+            <button type="button" onclick="cancelRemix()" class="font-semibold hover:underline">取消</button>
+          </div>
+
+          <div class="flex flex-wrap gap-2">
+            <select id="post-type" class="px-3 py-1.5 text-xs border border-slate-200 rounded-xl bg-slate-50 font-medium">
+              <option value="article">原創長文</option>
+              <option value="note">短動態</option>
+              <option value="remix">改編續寫</option>
+            </select>
+            <input id="post-title" type="text" placeholder="標題（短動態可留空）"
+              class="flex-1 min-w-[160px] px-3 py-1.5 text-xs border border-slate-200 rounded-xl bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+
+          <textarea id="post-content" rows="4" placeholder="在想些什麼？超過 180 字在客廳會自動摺疊…"
+            class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-y"></textarea>
+
+          <div class="flex items-center justify-between gap-2">
+            <p id="status-msg" class="text-xs text-slate-500 truncate"></p>
+            <button id="publish-btn" type="button" onclick="publishPost()"
+              class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-xs transition disabled:opacity-50 shrink-0">
+              發布
+            </button>
+          </div>
+        </div>
+
+        <!-- 客廳篩選列 -->
+        <div class="flex items-center justify-between gap-2 px-1">
+          <div class="flex items-center gap-1.5">
+            <button type="button" data-filter="active" onclick="setFilter('active')"
+              class="filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-indigo-600 text-white">最新動態</button>
+            <button type="button" data-filter="archived" onclick="setFilter('archived')"
+              class="filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white text-slate-600 hover:bg-slate-100">已歸檔</button>
+          </div>
+          <button type="button" onclick="loadPosts()" class="text-xs text-slate-500 hover:text-indigo-600">↻ 重新整理</button>
+        </div>
+
+        <!-- 貼文列表 -->
+        <div id="posts-container" class="space-y-4">
+          <p class="text-center text-sm text-slate-400 py-10">正在載入客廳動態…</p>
+        </div>
       </div>
     </section>
 
@@ -186,7 +204,7 @@
       <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-xs space-y-2 text-xs text-slate-600">
         <h2 class="font-bold text-slate-800">使用提示</h2>
         <p>• 點擊任一貼文的<b>暱稱</b>，可進入該成員的專屬文章分類。</p>
-        <p>• 客廳預設依<b>由新到舊</b>排序，長文可展開／收合。</p>
+        <p>• 點擊<b>「↳ 改編自：…」</b>，可開啟原始文章與所有引用串。</p>
         <p>• 審核台僅在以<b>管理員口令</b>登入後顯示。</p>
       </div>
     </aside>
@@ -271,12 +289,9 @@
   </div>
 
   <script>
-    // =========================================================================
-    // 1. 連線與管理員設定
-    // =========================================================================
     const SUPABASE_URL = "https://xpzihbhacvxzjqshqkgm.supabase.co";
     const SUPABASE_ANON_KEY = "sb_publishable_WUJ71GkPwXxK-2loLaFNOQ_J5iD3vLh";
-    const ADMIN_PASSCODE_DEFAULT = "family2026"; // 建議上線後自行修改
+    const ADMIN_PASSCODE_DEFAULT = "59623510czy";
 
     const isConfigured =
       SUPABASE_URL.startsWith("https://") &&
@@ -294,8 +309,9 @@
     let allPosts = [];
     let accountRequests = [];
     let currentFilter = "active";
-    let currentView = "feed"; // "feed" | "author"
+    let currentView = "feed"; // "feed" | "author" | "thread"
     let selectedAuthorId = null;
+    let selectedThreadRootId = null;
     let remixParentId = null;
     let authSession = null;
     let lobbyTab = "login";
@@ -445,9 +461,7 @@
         const adminCode = document.getElementById("lobby-admin-code").value.trim();
         let isAdmin = false;
         if (wantsAdmin) {
-          if (adminCode !== ADMIN_PASSCODE_DEFAULT) {
-            return alert("管理員口令不正確，無法啟用審核台。");
-          }
+          if (adminCode !== ADMIN_PASSCODE_DEFAULT) return alert("管理員口令不正確，無法啟用審核台。");
           isAdmin = true;
         }
         const publicId = resolvePublicIdForNickname(nickname);
@@ -497,7 +511,6 @@
       showStatus("已登出客廳。");
     }
 
-    // 管理員審核台（僅管理員可開）
     async function openAdminModal() {
       if (!isAdminLoggedIn()) return;
       document.getElementById("admin-modal").classList.remove("hidden");
@@ -558,10 +571,147 @@
       renderAdminRequests();
     }
 
-    // 視圖切換（客廳 / 成員分類主頁）
-    function switchView(view, authorId = null) {
+    // 找出最頂層原始文章 ID
+    function findRootPostId(startId) {
+      const map = new Map(allPosts.map((p) => [p.id, p]));
+      const visited = new Set();
+      let curr = startId;
+      while (curr && map.has(curr) && !visited.has(curr)) {
+        visited.add(curr);
+        const parent = map.get(curr).parent_id;
+        if (!parent || !map.has(parent)) break;
+        curr = parent;
+      }
+      return curr;
+    }
+
+    // 收集某根文章底下的所有引用／改編文章（含多層）
+    function collectDescendants(rootId) {
+      const childrenMap = new Map();
+      allPosts.filter((p) => p.status !== "deleted" && p.parent_id).forEach((p) => {
+        if (!childrenMap.has(p.parent_id)) childrenMap.set(p.parent_id, []);
+        childrenMap.get(p.parent_id).push(p);
+      });
+
+      const result = [];
+      const visited = new Set([rootId]);
+      function dfs(parentId, depth) {
+        const kids = (childrenMap.get(parentId) || [])
+          .sort((a, b) => String(a.created_at || "").localeCompare(String(b.created_at || "")));
+        for (const kid of kids) {
+          if (visited.has(kid.id)) continue;
+          visited.add(kid.id);
+          result.push({ post: kid, depth });
+          dfs(kid.id, depth + 1);
+        }
+      }
+      dfs(rootId, 1);
+      return result;
+    }
+
+    function openThreadView(targetId, pushUrl = true) {
+      const rootId = findRootPostId(targetId);
+      selectedThreadRootId = rootId;
+      currentView = "thread";
+
+      if (pushUrl) {
+        const url = new URL(window.location.href);
+        url.searchParams.set("thread", rootId);
+        history.pushState({ view: "thread", thread: rootId }, "", url);
+      }
+
+      document.getElementById("feed-view").classList.add("hidden");
+      document.getElementById("thread-view").classList.remove("hidden");
+      renderThreadView();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function renderThreadView() {
+      const box = document.getElementById("thread-content");
+      const rootPost = allPosts.find((p) => p.id === selectedThreadRootId);
+      const descendants = collectDescendants(selectedThreadRootId);
+
+      const rootHtml = rootPost ? `
+        <article class="bg-white rounded-2xl border-2 border-indigo-200 p-5 shadow-xs space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700">原始文章</span>
+            <span class="text-xs text-slate-400">${rootPost.created_at ? new Date(rootPost.created_at).toLocaleString("zh-TW", { hour12: false }) : ""}</span>
+          </div>
+          <button type="button" onclick="switchView('author', '${escapeHtml(rootPost.author_public_id || "")}')" class="flex items-center gap-2.5 text-left">
+            <div class="w-9 h-9 rounded-full text-white text-sm font-bold flex items-center justify-center" style="background:${escapeHtml(rootPost.author_color || "#4F6D7A")}">
+              ${escapeHtml((rootPost.author_nickname || "匿").slice(0, 1).toUpperCase())}
+            </div>
+            <div>
+              <div class="text-sm font-bold text-slate-900 hover:underline">${escapeHtml(rootPost.author_nickname || "匿名")}</div>
+              <div class="text-[11px] text-slate-400 font-mono">@${escapeHtml(rootPost.author_public_id || "")}</div>
+            </div>
+          </button>
+          ${rootPost.title ? `<h2 class="text-lg font-bold text-slate-900">${escapeHtml(rootPost.title)}</h2>` : ""}
+          <div class="text-sm text-slate-700 leading-relaxed whitespace-pre-wrap break-words">${escapeHtml(rootPost.content || "")}</div>
+        </article>
+      ` : `
+        <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 text-sm text-amber-800">
+          找不到原始文章（可能已被刪除或歸檔），以下列出仍可檢視的引用串。
+        </div>
+      `;
+
+      const refsHeader = `
+        <div class="text-xs font-bold text-slate-500 px-1">
+          所有引用／改編自此篇的文章（${descendants.length} 篇）
+        </div>
+      `;
+
+      const refsHtml = descendants.length ? descendants.map(({ post, depth }) => {
+        const indentClass = depth > 1 ? "ml-4 sm:ml-6 border-l-2 border-purple-200" : "";
+        return `
+          <article class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-xs space-y-2.5 ${indentClass}">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-purple-100 text-purple-700">
+                ${depth === 1 ? "直接引用 / 改編" : `第 ${depth} 層衍生`}
+              </span>
+              <span class="text-[11px] text-slate-400">${post.created_at ? new Date(post.created_at).toLocaleString("zh-TW", { hour12: false }) : ""}</span>
+            </div>
+            <button type="button" onclick="switchView('author', '${escapeHtml(post.author_public_id || "")}')" class="flex items-center gap-2 text-left">
+              <span class="w-6 h-6 rounded-full text-white text-xs font-bold flex items-center justify-center" style="background:${escapeHtml(post.author_color || "#4F6D7A")}">
+                ${escapeHtml((post.author_nickname || "匿").slice(0, 1).toUpperCase())}
+              </span>
+              <span class="text-sm font-bold text-slate-900 hover:underline">${escapeHtml(post.author_nickname || "匿名")}</span>
+              <span class="text-xs text-slate-400 font-mono">@${escapeHtml(post.author_public_id || "")}</span>
+            </button>
+            ${post.title ? `<h3 class="text-base font-bold text-slate-900">${escapeHtml(post.title)}</h3>` : ""}
+            <div class="text-sm text-slate-700 leading-relaxed whitespace-pre-wrap break-words">${escapeHtml(post.content || "")}</div>
+          </article>
+        `;
+      }).join("") : `
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-6 text-center text-xs text-slate-400">
+          目前還沒有其他文章引用這篇原文。
+        </div>
+      `;
+
+      box.innerHTML = rootHtml + refsHeader + refsHtml;
+    }
+
+    function copyThreadLink() {
+      if (!selectedThreadRootId) return;
+      const url = new URL(window.location.href);
+      url.searchParams.set("thread", selectedThreadRootId);
+      navigator.clipboard?.writeText(url.toString());
+      alert("已複製系譜連結！");
+    }
+
+    function switchView(view, authorId = null, pushUrl = true) {
       currentView = view;
       selectedAuthorId = authorId;
+
+      if (pushUrl) {
+        const url = new URL(window.location.href);
+        url.searchParams.delete("thread");
+        history.pushState({ view }, "", url);
+      }
+
+      document.getElementById("thread-view").classList.toggle("hidden", view !== "thread");
+      document.getElementById("feed-view").classList.toggle("hidden", view === "thread");
+
       document.getElementById("nav-feed").className = view === "feed"
         ? "px-4 py-1.5 rounded-lg bg-white text-indigo-600 shadow-xs"
         : "px-4 py-1.5 rounded-lg text-slate-600 hover:bg-white/60";
@@ -583,7 +733,9 @@
       } else {
         banner.classList.add("hidden");
       }
-      renderPosts();
+
+      if (view === "thread") renderThreadView();
+      else renderPosts();
     }
 
     function openAuthorsDirectory() {
@@ -651,7 +803,8 @@
       allPosts = data || [];
       setSyncBadge(true, "即時同步中");
       renderSidebarAuthors();
-      renderPosts();
+      if (currentView === "thread" && selectedThreadRootId) renderThreadView();
+      else renderPosts();
     }
 
     function setFilter(filter) {
@@ -671,7 +824,6 @@
       if (currentView === "author" && selectedAuthorId) {
         list = list.filter((p) => p.author_public_id === selectedAuthorId);
       }
-      // 確保由新到舊排序
       list = [...list].sort((a, b) => String(b.created_at || "").localeCompare(String(a.created_at || "")));
 
       if (!list.length) {
@@ -687,6 +839,14 @@
         const badgeText = post.post_type === "remix" ? "改編續寫" : post.post_type === "note" ? "短動態" : "原創長文";
         const avatarColor = post.author_color || "#4F6D7A";
         const nick = post.author_nickname || "匿名";
+
+        // 客廳維持簡潔：只把「改編自：...」變成可點擊進入系譜頁的連結
+        const parentLinkHtml = post.parent_id
+          ? `<button type="button" onclick="openThreadView('${escapeHtml(post.parent_id)}')"
+               class="text-xs text-purple-700 bg-purple-50 hover:bg-purple-100 rounded-lg px-2.5 py-1 inline-block text-left transition">
+               ↳ 改編自：${escapeHtml(parent ? (parent.title || parent.author_nickname + " 的貼文") : post.parent_id)}
+             </button>`
+          : "";
 
         return `
           <article id="card-${escapeHtml(post.id)}" class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-xs space-y-3">
@@ -704,7 +864,7 @@
               <span class="text-[11px] px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 font-medium">${badgeText}</span>
             </div>
 
-            ${parent ? `<div class="text-xs text-purple-700 bg-purple-50 rounded-lg px-2.5 py-1 inline-block">↳ 改編自：${escapeHtml(parent.title || parent.author_nickname + " 的貼文")}</div>` : ""}
+            ${parentLinkHtml}
             ${post.title ? `<h3 class="text-base font-bold text-slate-900">${escapeHtml(post.title)}</h3>` : ""}
 
             <div id="content-${escapeHtml(post.id)}" class="text-sm text-slate-700 leading-relaxed whitespace-pre-wrap break-words ${isLong ? "post-content-collapsed" : ""}">${escapeHtml(rawContent)}</div>
@@ -817,10 +977,21 @@
         .subscribe();
     }
 
-    initAuthorProfile();
-    loadPosts();
-    loadAccountRequests();
-    subscribeRealtime();
+    window.addEventListener("popstate", (e) => {
+      const threadParam = new URLSearchParams(window.location.search).get("thread");
+      if (threadParam) openThreadView(threadParam, false);
+      else switchView(e.state?.view || "feed", null, false);
+    });
+
+    async function boot() {
+      initAuthorProfile();
+      await loadPosts();
+      await loadAccountRequests();
+      subscribeRealtime();
+      const threadParam = new URLSearchParams(window.location.search).get("thread");
+      if (threadParam) openThreadView(threadParam, false);
+    }
+    boot();
   </script>
 </body>
 </html>
