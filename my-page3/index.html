@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>共筆客廳｜家人與 AI 寫作空間</title>
+  <title>共筆客廳｜FB 風格動態牆</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
@@ -25,186 +25,254 @@
     }
   </style>
 </head>
-<body class="bg-slate-50 text-slate-800 min-h-screen font-sans antialiased">
+<body class="bg-[#f0f2f5] text-slate-800 min-h-screen font-sans antialiased">
 
-  <!-- 頂部導覽列 -->
-  <header class="bg-white border-b border-slate-200 sticky top-0 z-20">
-    <div class="max-w-3xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-2">
-      <div>
-        <h1 class="text-lg font-bold text-slate-900 tracking-tight">共筆客廳</h1>
-        <p class="text-xs text-slate-500">多人共筆・系譜改編・長文摺疊・帳號審核</p>
+  <!-- FB 風格頂部導覽列 -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-xs">
+    <div class="max-w-5xl mx-auto px-4 h-14 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <button type="button" onclick="switchView('feed')"
+          class="w-9 h-9 rounded-full bg-indigo-600 text-white font-bold flex items-center justify-center shrink-0">
+          共
+        </button>
+        <div class="truncate">
+          <h1 class="text-sm sm:text-base font-bold text-slate-900 leading-tight truncate">共筆客廳</h1>
+          <div class="flex items-center gap-1.5">
+            <span id="sync-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+            <span id="sync-text" class="text-[11px] text-slate-500">連線檢查中…</span>
+          </div>
+        </div>
       </div>
-      <div class="flex items-center gap-2 flex-wrap">
-        <span id="auth-pill" class="hidden items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-700"></span>
-        <button type="button" onclick="openLobbyModal('login')"
-          class="px-3 py-1 rounded-full text-xs font-semibold bg-slate-900 text-white hover:bg-slate-700 transition">
+
+      <!-- 中央分頁 -->
+      <nav class="hidden sm:flex items-center gap-1 bg-slate-100 p-1 rounded-xl text-xs font-semibold">
+        <button type="button" id="nav-feed" onclick="switchView('feed')"
+          class="px-4 py-1.5 rounded-lg bg-white text-indigo-600 shadow-xs">客廳動態</button>
+        <button type="button" id="nav-authors" onclick="openAuthorsDirectory()"
+          class="px-4 py-1.5 rounded-lg text-slate-600 hover:bg-white/60">成員分類</button>
+      </nav>
+
+      <!-- 右側操作 -->
+      <div class="flex items-center gap-2 shrink-0">
+        <button type="button" id="admin-entry-btn" onclick="openAdminModal()"
+          class="hidden px-2.5 py-1.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-900 hover:bg-amber-200 transition">
+          審核台 <span id="pending-count-badge" class="ml-0.5 font-bold">0</span>
+        </button>
+        <button type="button" id="auth-nav-btn" onclick="openLobbyModal('login')"
+          class="px-3 py-1.5 rounded-full text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700 transition">
           登入大廳
         </button>
-        <button type="button" onclick="openAdminModal()"
-          class="px-2.5 py-1 rounded-full text-xs font-medium border border-slate-300 text-slate-700 hover:bg-slate-100 transition">
-          審核台 <span id="pending-count-badge" class="ml-0.5 text-amber-600 font-bold">0</span>
-        </button>
-        <span id="sync-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-800">
-          <span class="w-2 h-2 rounded-full bg-amber-500"></span>
-          連線檢查中…
-        </span>
       </div>
     </div>
   </header>
 
-  <main class="max-w-3xl mx-auto px-4 py-6 space-y-6">
+  <!-- FB 三欄式主版面 -->
+  <main class="max-w-5xl mx-auto px-3 sm:px-4 py-5 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
 
-    <!-- 目前身分摘要卡 -->
-    <section class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-2.5 flex-wrap">
-        <span class="text-xs font-semibold text-slate-500">目前身分：</span>
-        <span id="profile-summary" class="text-sm font-semibold text-slate-800">尚未登入</span>
-        <span id="profile-id-badge" class="text-xs px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 hidden font-mono"></span>
-      </div>
-      <div class="flex items-center gap-3">
-        <button type="button" onclick="openLobbyModal('login')" class="text-xs font-medium text-indigo-600 hover:underline">登入 / 切換</button>
-        <button type="button" onclick="openLobbyModal('register')" class="text-xs font-medium text-emerald-600 hover:underline">申請新帳號</button>
-        <button type="button" id="logout-btn" onclick="logoutLobby()" class="text-xs text-slate-400 hover:text-red-600 hidden">登出</button>
-      </div>
-    </section>
-
-    <!-- 發文編輯器 -->
-    <section class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
-      <div class="flex items-center justify-between mb-3">
-        <h2 class="text-sm font-semibold text-slate-700">發表新內容</h2>
-        <span id="char-counter" class="text-xs text-slate-400">0 / 30,000 字</span>
-      </div>
-
-      <div id="remix-banner" class="hidden mb-3 px-3 py-2 bg-indigo-50 border border-indigo-200 rounded-lg flex items-center justify-between text-xs text-indigo-700">
-        <span id="remix-banner-text">正在改編文章</span>
-        <button type="button" onclick="cancelRemix()" class="font-semibold hover:underline">取消改編</button>
-      </div>
-
-      <div class="space-y-3">
-        <div class="flex flex-wrap gap-2">
-          <select id="post-type" class="px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
-            <option value="article">原創長文</option>
-            <option value="note">短動態 / 隨筆</option>
-            <option value="remix">改編續寫</option>
-          </select>
-          <input id="post-title" type="text" placeholder="標題（短動態可留空）"
-            class="flex-1 min-w-[180px] px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+    <!-- 左側欄：我的身分卡 + 成員快速入口 -->
+    <aside class="lg:col-span-3 space-y-4 lg:sticky lg:top-20">
+      <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-xs space-y-3">
+        <div class="flex items-center gap-3">
+          <div id="my-avatar" class="w-11 h-11 rounded-full bg-slate-300 text-white font-bold flex items-center justify-center shrink-0">
+            ?
+          </div>
+          <div class="min-w-0">
+            <div id="my-nickname" class="text-sm font-bold text-slate-900 truncate">尚未登入</div>
+            <div id="my-handle" class="text-xs text-slate-400 font-mono truncate">點擊登入大廳進入</div>
+          </div>
         </div>
-
-        <textarea id="post-content" rows="5" placeholder="寫下你想分享的內容…（超過 180 字在列表上會自動摺疊）"
-          class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-y"></textarea>
-
-        <div class="flex items-center justify-between gap-3">
-          <p id="status-msg" class="text-xs text-slate-500"></p>
-          <button id="publish-btn" type="button" onclick="publishPost()"
-            class="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium rounded-lg shadow-sm transition disabled:opacity-50">
-            發布到客廳
+        <div id="admin-role-tag" class="hidden text-[11px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1">
+          ★ 管理員模式已啟用
+        </div>
+        <div class="flex items-center gap-2 pt-1">
+          <button type="button" onclick="openLobbyModal('login')"
+            class="flex-1 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800">
+            切換 / 登入
+          </button>
+          <button type="button" id="logout-btn" onclick="logoutLobby()"
+            class="hidden px-2.5 py-1.5 rounded-lg text-xs text-red-600 hover:bg-red-50">
+            登出
           </button>
         </div>
       </div>
-    </section>
 
-    <!-- 篩選列 -->
-    <section class="flex flex-wrap items-center justify-between gap-2">
-      <div class="flex items-center gap-1.5 bg-white p-1 rounded-lg border border-slate-200 text-xs">
-        <button type="button" data-filter="active" onclick="setFilter('active')" class="filter-btn px-3 py-1.5 rounded-md font-medium bg-indigo-600 text-white">全部顯示</button>
-        <button type="button" data-filter="archived" onclick="setFilter('archived')" class="filter-btn px-3 py-1.5 rounded-md font-medium text-slate-600 hover:bg-slate-100">已歸檔</button>
+      <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-xs">
+        <div class="flex items-center justify-between mb-2.5">
+          <h2 class="text-xs font-bold text-slate-500 uppercase tracking-wider">成員專頁</h2>
+          <button type="button" onclick="switchView('feed')" class="text-[11px] text-indigo-600 hover:underline">看全部</button>
+        </div>
+        <div id="sidebar-authors" class="space-y-1">
+          <p class="text-xs text-slate-400">載入中…</p>
+        </div>
       </div>
-      <button type="button" onclick="loadPosts()" class="text-xs text-slate-500 hover:text-indigo-600 px-2 py-1">↻ 手動重新整理</button>
+    </aside>
+
+    <!-- 中央動態牆 / 個人主頁 -->
+    <section class="lg:col-span-6 space-y-4">
+
+      <!-- 個人主頁 Banner（點使用者暱稱後顯示） -->
+      <div id="profile-banner" class="hidden bg-white rounded-2xl border border-slate-200/80 overflow-hidden shadow-xs">
+        <div class="h-24 bg-gradient-to-r from-indigo-500 via-sky-500 to-emerald-400"></div>
+        <div class="px-5 pb-4 -mt-8 flex flex-wrap items-end justify-between gap-3">
+          <div class="flex items-end gap-3">
+            <div id="profile-banner-avatar" class="w-16 h-16 rounded-full ring-4 ring-white bg-indigo-600 text-white text-xl font-bold flex items-center justify-center">
+              U
+            </div>
+            <div class="pb-1">
+              <h2 id="profile-banner-name" class="text-lg font-bold text-slate-900">使用者</h2>
+              <p id="profile-banner-meta" class="text-xs text-slate-500 font-mono">@id · 0 篇</p>
+            </div>
+          </div>
+          <button type="button" onclick="switchView('feed')"
+            class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700">
+            ← 回客廳動態
+          </button>
+        </div>
+      </div>
+
+      <!-- 發文盒（FB 風格） -->
+      <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-xs space-y-3">
+        <div class="flex items-center justify-between">
+          <span class="text-sm font-bold text-slate-800">在客廳分享新動態</span>
+          <span id="char-counter" class="text-xs text-slate-400">0 / 30,000 字</span>
+        </div>
+
+        <div id="remix-banner" class="hidden px-3 py-2 bg-indigo-50 border border-indigo-200 rounded-xl flex items-center justify-between text-xs text-indigo-700">
+          <span id="remix-banner-text">正在改編文章</span>
+          <button type="button" onclick="cancelRemix()" class="font-semibold hover:underline">取消</button>
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+          <select id="post-type" class="px-3 py-1.5 text-xs border border-slate-200 rounded-xl bg-slate-50 font-medium">
+            <option value="article">原創長文</option>
+            <option value="note">短動態</option>
+            <option value="remix">改編續寫</option>
+          </select>
+          <input id="post-title" type="text" placeholder="標題（短動態可留空）"
+            class="flex-1 min-w-[160px] px-3 py-1.5 text-xs border border-slate-200 rounded-xl bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+
+        <textarea id="post-content" rows="4" placeholder="在想些什麼？超過 180 字在客廳會自動摺疊…"
+          class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-y"></textarea>
+
+        <div class="flex items-center justify-between gap-2">
+          <p id="status-msg" class="text-xs text-slate-500 truncate"></p>
+          <button id="publish-btn" type="button" onclick="publishPost()"
+            class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-xs transition disabled:opacity-50 shrink-0">
+            發布
+          </button>
+        </div>
+      </div>
+
+      <!-- 客廳篩選列 -->
+      <div class="flex items-center justify-between gap-2 px-1">
+        <div class="flex items-center gap-1.5">
+          <button type="button" data-filter="active" onclick="setFilter('active')"
+            class="filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-indigo-600 text-white">最新動態</button>
+          <button type="button" data-filter="archived" onclick="setFilter('archived')"
+            class="filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white text-slate-600 hover:bg-slate-100">已歸檔</button>
+        </div>
+        <button type="button" onclick="loadPosts()" class="text-xs text-slate-500 hover:text-indigo-600">↻ 重新整理</button>
+      </div>
+
+      <!-- 貼文列表 -->
+      <div id="posts-container" class="space-y-4">
+        <p class="text-center text-sm text-slate-400 py-10">正在載入客廳動態…</p>
+      </div>
     </section>
 
-    <!-- 貼文列表 -->
-    <section id="posts-container" class="space-y-4">
-      <p class="text-center text-sm text-slate-400 py-8">正在載入客廳貼文…</p>
-    </section>
+    <!-- 右側欄：客廳小叮嚀 -->
+    <aside class="hidden lg:block lg:col-span-3 space-y-4 lg:sticky lg:top-20">
+      <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-xs space-y-2 text-xs text-slate-600">
+        <h2 class="font-bold text-slate-800">使用提示</h2>
+        <p>• 點擊任一貼文的<b>暱稱</b>，可進入該成員的專屬文章分類。</p>
+        <p>• 客廳預設依<b>由新到舊</b>排序，長文可展開／收合。</p>
+        <p>• 審核台僅在以<b>管理員口令</b>登入後顯示。</p>
+      </div>
+    </aside>
   </main>
 
-  <!-- 登入大廳 Modal（支援登入 / 同裝置申請不同暱稱帳號 / 忘記密碼提交審核） -->
+  <!-- 登入大廳 Modal -->
   <div id="lobby-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-[1px] flex items-center justify-center p-4">
     <div class="bg-white w-full max-w-md rounded-2xl border border-slate-200 shadow-xl p-5 space-y-4 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between">
         <div>
           <h2 class="text-base font-bold text-slate-900">共筆客廳・登入大廳</h2>
-          <p class="text-xs text-slate-500">同裝置／同網路可申請不同暱稱；忘記密碼可送審核。</p>
+          <p class="text-xs text-slate-500">暱稱＋密碼登入；同裝置可申請不同暱稱。</p>
         </div>
-        <button type="button" onclick="closeLobbyModal()" class="text-slate-400 hover:text-slate-700 text-lg leading-none">✕</button>
+        <button type="button" onclick="closeLobbyModal()" class="text-slate-400 hover:text-slate-700 text-lg">✕</button>
       </div>
 
-      <!-- 模式切換 -->
-      <div class="grid grid-cols-3 gap-1 bg-slate-100 p-1 rounded-lg text-xs font-medium">
-        <button type="button" id="tab-login" onclick="switchLobbyTab('login')" class="py-1.5 rounded-md bg-white text-slate-900 shadow-sm">登入</button>
-        <button type="button" id="tab-register" onclick="switchLobbyTab('register')" class="py-1.5 rounded-md text-slate-600">申請新帳號</button>
-        <button type="button" id="tab-reset" onclick="switchLobbyTab('reset')" class="py-1.5 rounded-md text-slate-600">忘記密碼</button>
+      <div class="grid grid-cols-3 gap-1 bg-slate-100 p-1 rounded-xl text-xs font-semibold">
+        <button type="button" id="tab-login" onclick="switchLobbyTab('login')" class="py-1.5 rounded-lg bg-white text-slate-900 shadow-xs">登入</button>
+        <button type="button" id="tab-register" onclick="switchLobbyTab('register')" class="py-1.5 rounded-lg text-slate-600">申請帳號</button>
+        <button type="button" id="tab-reset" onclick="switchLobbyTab('reset')" class="py-1.5 rounded-lg text-slate-600">忘記密碼</button>
       </div>
 
-      <!-- 共同欄位 -->
       <div class="space-y-3">
         <div>
           <label class="block text-xs text-slate-600 mb-1">暱稱</label>
           <input id="lobby-nickname" type="text" placeholder="例如：小宇" oninput="previewPublicIdByNickname()"
-            class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
         </div>
 
         <div id="lobby-secret-wrap">
           <label class="block text-xs text-slate-600 mb-1">編輯憑證（密碼）</label>
           <input id="lobby-secret" type="password" placeholder="用於發文與歸檔驗證"
-            class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+
+        <div id="lobby-admin-wrap" class="bg-amber-50/70 border border-amber-200 rounded-xl p-3 space-y-2">
+          <label class="flex items-center gap-2 text-xs font-semibold text-amber-900 cursor-pointer">
+            <input id="lobby-is-admin" type="checkbox" onchange="toggleAdminPasscodeField()" class="rounded" />
+            以管理員身分登入（解鎖審核台）
+          </label>
+          <input id="lobby-admin-code" type="password" placeholder="輸入管理員口令"
+            class="hidden w-full px-3 py-1.5 text-xs border border-amber-300 rounded-lg bg-white" />
         </div>
 
         <div id="lobby-note-wrap" class="hidden">
-          <label class="block text-xs text-slate-600 mb-1">申請／重設說明（給管理員看）</label>
-          <input id="lobby-note" type="text" placeholder="例如：同手機幫家人開新暱稱 / 換機忘記密碼"
-            class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <label class="block text-xs text-slate-600 mb-1">申請／重設說明</label>
+          <input id="lobby-note" type="text" placeholder="例如：同手機幫家人開新暱稱 / 忘記密碼"
+            class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" />
         </div>
 
-        <div class="px-3 py-2 rounded-lg bg-slate-50 border border-slate-200 flex items-center justify-between text-xs">
-          <span class="text-slate-500">對應公開 ID（防撞名辨識）</span>
+        <div class="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs">
+          <span class="text-slate-500">對應公開 ID</span>
           <span id="lobby-id-preview" class="font-mono font-semibold text-indigo-700">尚未指定</span>
         </div>
 
-        <!-- 同裝置已建立帳號快速切換 -->
-        <div id="known-accounts-box" class="space-y-1.5">
-          <div class="text-[11px] text-slate-500">本裝置已記錄的帳號（點一下可帶入暱稱）：</div>
+        <div class="space-y-1.5">
+          <div class="text-[11px] text-slate-500">本裝置已記錄的帳號：</div>
           <div id="known-accounts-list" class="flex flex-wrap gap-1.5"></div>
         </div>
       </div>
 
       <div class="flex items-center justify-end gap-2 pt-1">
-        <button type="button" onclick="closeLobbyModal()" class="px-3.5 py-2 text-xs text-slate-600 hover:bg-slate-100 rounded-lg">取消</button>
+        <button type="button" onclick="closeLobbyModal()" class="px-3.5 py-2 text-xs text-slate-600 hover:bg-slate-100 rounded-xl">取消</button>
         <button type="button" id="lobby-submit-btn" onclick="submitLobbyAction()"
-          class="px-4 py-2 text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg">
-          進入客廳
-        </button>
+          class="px-4 py-2 text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl">進入客廳</button>
       </div>
     </div>
   </div>
 
-  <!-- 管理員審核台 Modal -->
+  <!-- 管理員審核台 Modal（僅管理員登入後可開啟） -->
   <div id="admin-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-[1px] flex items-center justify-center p-4">
     <div class="bg-white w-full max-w-lg rounded-2xl border border-slate-200 shadow-xl p-5 space-y-4 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between">
         <div>
-          <h2 class="text-base font-bold text-slate-900">帳號與密碼重設審核台</h2>
-          <p class="text-xs text-slate-500">核准後會產生臨時憑證，申請人可在登入大廳直接登入。</p>
+          <h2 class="text-base font-bold text-slate-900">管理員審核台</h2>
+          <p class="text-xs text-slate-500">核准新帳號或密碼重設申請並發放臨時憑證。</p>
         </div>
-        <button type="button" onclick="closeAdminModal()" class="text-slate-400 hover:text-slate-700 text-lg leading-none">✕</button>
+        <button type="button" onclick="closeAdminModal()" class="text-slate-400 hover:text-slate-700 text-lg">✕</button>
       </div>
-
-      <div class="flex items-center gap-2">
-        <input id="admin-passcode" type="password" placeholder="管理員審核口令（預設：family2026）"
-          class="flex-1 px-3 py-2 text-xs border border-slate-300 rounded-lg" />
-        <button type="button" onclick="unlockAdminRequests()" class="px-3 py-2 text-xs font-semibold bg-slate-900 text-white rounded-lg">載入申請</button>
-      </div>
-
-      <div id="admin-requests-list" class="space-y-2 text-xs text-slate-500">
-        請輸入管理員口令後載入待審核清單。
-      </div>
+      <div id="admin-requests-list" class="space-y-2 text-xs text-slate-500">載入中…</div>
     </div>
   </div>
 
   <script>
     // =========================================================================
-    // 1. Supabase 連線設定（請把 SUPABASE_ANON_KEY 換成你的 Publishable key）
+    // 1. 連線與管理員設定
     // =========================================================================
     const SUPABASE_URL = "https://xpzihbhacvxzjqshqkgm.supabase.co";
     const SUPABASE_ANON_KEY = "sb_publishable_WUJ71GkPwXxK-2loLaFNOQ_J5iD3vLh";
@@ -218,23 +286,22 @@
 
     const sb = isConfigured ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
 
-    const AUTH_KEY = "cw_auth_session_v2";
-    const ACCOUNTS_KEY = "cw_known_accounts_v2";
-    const LOCAL_REQ_KEY = "cw_local_requests_v2";
-    const DEVICE_KEY = "cw_device_hint_v2";
+    const AUTH_KEY = "cw_auth_session_v3";
+    const ACCOUNTS_KEY = "cw_known_accounts_v3";
+    const LOCAL_REQ_KEY = "cw_local_requests_v3";
+    const DEVICE_KEY = "cw_device_hint_v3";
 
     let allPosts = [];
     let accountRequests = [];
     let currentFilter = "active";
+    let currentView = "feed"; // "feed" | "author"
+    let selectedAuthorId = null;
     let remixParentId = null;
     let authSession = null;
     let lobbyTab = "login";
-    let adminUnlocked = false;
 
-    const nicknameInput = document.getElementById("author-nickname"); // 若無則為 null
     const contentInput = document.getElementById("post-content");
     const charCounter = document.getElementById("char-counter");
-    const syncBadge = document.getElementById("sync-badge");
     const statusMsg = document.getElementById("status-msg");
 
     function getDeviceHint() {
@@ -255,25 +322,8 @@
       return clean ? `u_${clean.slice(0, 10)}_${suffix}` : `u_${suffix}`;
     }
 
-    function resolvePublicIdForNickname(nickname) {
-      const trimmed = (nickname || "").trim();
-      if (!trimmed) return "";
-      const matchedPost = allPosts.find((p) => (p.author_nickname || "").trim() === trimmed && p.author_public_id);
-      if (matchedPost) return matchedPost.author_public_id;
-
-      const known = getKnownAccounts().find((a) => a.nickname === trimmed);
-      if (known?.publicId) return known.publicId;
-
-      if (authSession && authSession.nickname === trimmed && authSession.publicId) return authSession.publicId;
-      return slugifyId(trimmed);
-    }
-
     function getKnownAccounts() {
-      try {
-        return JSON.parse(localStorage.getItem(ACCOUNTS_KEY) || "[]");
-      } catch (_) {
-        return [];
-      }
+      try { return JSON.parse(localStorage.getItem(ACCOUNTS_KEY) || "[]"); } catch (_) { return []; }
     }
 
     function saveKnownAccount(acc) {
@@ -282,34 +332,41 @@
       localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(list.slice(0, 12)));
     }
 
-    function renderAuthUI() {
-      const summaryEl = document.getElementById("profile-summary");
-      const idBadgeEl = document.getElementById("profile-id-badge");
-      const logoutBtn = document.getElementById("logout-btn");
-      const authPill = document.getElementById("auth-pill");
+    function resolvePublicIdForNickname(nickname) {
+      const trimmed = (nickname || "").trim();
+      if (!trimmed) return "";
+      const matchedPost = allPosts.find((p) => (p.author_nickname || "").trim() === trimmed && p.author_public_id);
+      if (matchedPost) return matchedPost.author_public_id;
+      const known = getKnownAccounts().find((a) => a.nickname === trimmed);
+      if (known?.publicId) return known.publicId;
+      if (authSession && authSession.nickname === trimmed && authSession.publicId) return authSession.publicId;
+      return slugifyId(trimmed);
+    }
 
-      if (authSession && authSession.loggedIn && authSession.nickname) {
-        summaryEl.textContent = authSession.nickname;
-        idBadgeEl.textContent = `@${authSession.publicId}`;
-        idBadgeEl.classList.remove("hidden");
-        logoutBtn.classList.remove("hidden");
-        authPill.textContent = `● ${authSession.nickname} (@${authSession.publicId})`;
-        authPill.classList.remove("hidden");
-      } else {
-        summaryEl.textContent = "尚未登入";
-        idBadgeEl.classList.add("hidden");
-        logoutBtn.classList.add("hidden");
-        authPill.classList.add("hidden");
-      }
+    function isAdminLoggedIn() {
+      return Boolean(authSession && authSession.loggedIn && authSession.isAdmin);
+    }
+
+    function renderAuthUI() {
+      const logged = Boolean(authSession && authSession.loggedIn && authSession.nickname);
+      const admin = isAdminLoggedIn();
+
+      document.getElementById("my-nickname").textContent = logged ? authSession.nickname : "尚未登入";
+      document.getElementById("my-handle").textContent = logged ? `@${authSession.publicId}` : "點擊登入大廳進入";
+      document.getElementById("my-avatar").textContent = logged ? authSession.nickname.slice(0, 1).toUpperCase() : "?";
+      document.getElementById("my-avatar").style.backgroundColor = logged ? (authSession.color || "#4F6D7A") : "#cbd5e1";
+
+      document.getElementById("logout-btn").classList.toggle("hidden", !logged);
+      document.getElementById("admin-role-tag").classList.toggle("hidden", !admin);
+      document.getElementById("admin-entry-btn").classList.toggle("hidden", !admin);
+      document.getElementById("auth-nav-btn").textContent = logged ? authSession.nickname : "登入大廳";
     }
 
     function initAuthorProfile() {
       try {
         const raw = localStorage.getItem(AUTH_KEY);
         if (raw) authSession = JSON.parse(raw);
-      } catch (_) {
-        authSession = null;
-      }
+      } catch (_) { authSession = null; }
       renderAuthUI();
 
       contentInput.addEventListener("input", () => {
@@ -319,11 +376,19 @@
       });
     }
 
+    function toggleAdminPasscodeField() {
+      const checked = document.getElementById("lobby-is-admin").checked;
+      document.getElementById("lobby-admin-code").classList.toggle("hidden", !checked);
+    }
+
     function openLobbyModal(tab = "login") {
       switchLobbyTab(tab);
       document.getElementById("lobby-nickname").value = authSession?.nickname || "";
       document.getElementById("lobby-secret").value = authSession?.secret || "";
       document.getElementById("lobby-note").value = "";
+      document.getElementById("lobby-is-admin").checked = Boolean(authSession?.isAdmin);
+      document.getElementById("lobby-admin-code").value = "";
+      toggleAdminPasscodeField();
       previewPublicIdByNickname();
       renderKnownAccountsChips();
       document.getElementById("lobby-modal").classList.remove("hidden");
@@ -335,56 +400,36 @@
 
     function switchLobbyTab(tab) {
       lobbyTab = tab;
-      const tabs = ["login", "register", "reset"];
-      tabs.forEach((t) => {
+      ["login", "register", "reset"].forEach((t) => {
         const el = document.getElementById(`tab-${t}`);
-        el.className = t === tab
-          ? "py-1.5 rounded-md bg-white text-slate-900 shadow-sm"
-          : "py-1.5 rounded-md text-slate-600";
+        el.className = t === tab ? "py-1.5 rounded-lg bg-white text-slate-900 shadow-xs" : "py-1.5 rounded-lg text-slate-600";
       });
-
-      const secretWrap = document.getElementById("lobby-secret-wrap");
-      const noteWrap = document.getElementById("lobby-note-wrap");
-      const submitBtn = document.getElementById("lobby-submit-btn");
-
-      if (tab === "login") {
-        secretWrap.classList.remove("hidden");
-        noteWrap.classList.add("hidden");
-        submitBtn.textContent = "進入客廳";
-      } else if (tab === "register") {
-        secretWrap.classList.remove("hidden");
-        noteWrap.classList.remove("hidden");
-        submitBtn.textContent = "提交新帳號申請";
-      } else {
-        secretWrap.classList.add("hidden");
-        noteWrap.classList.remove("hidden");
-        submitBtn.textContent = "提交密碼重設申請";
-      }
+      document.getElementById("lobby-secret-wrap").classList.toggle("hidden", tab === "reset");
+      document.getElementById("lobby-admin-wrap").classList.toggle("hidden", tab !== "login");
+      document.getElementById("lobby-note-wrap").classList.toggle("hidden", tab === "login");
+      document.getElementById("lobby-submit-btn").textContent =
+        tab === "login" ? "進入客廳" : tab === "register" ? "提交新帳號申請" : "提交密碼重設申請";
     }
 
     function renderKnownAccountsChips() {
       const box = document.getElementById("known-accounts-list");
       const list = getKnownAccounts();
-      if (!list.length) {
-        box.innerHTML = `<span class="text-[11px] text-slate-400">尚無紀錄</span>`;
-        return;
-      }
+      if (!list.length) return (box.innerHTML = `<span class="text-[11px] text-slate-400">尚無紀錄</span>`);
       box.innerHTML = list.map((acc) => `
         <button type="button" onclick="pickKnownAccount('${escapeHtml(acc.nickname)}')"
-          class="px-2 py-1 rounded-md bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 text-[11px] font-medium">
+          class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 text-[11px] font-medium">
           ${escapeHtml(acc.nickname)} <span class="font-mono text-slate-400">@${escapeHtml(acc.publicId)}</span>
         </button>
       `).join("");
     }
 
-    function pickKnownAccount(nickname) {
-      document.getElementById("lobby-nickname").value = nickname;
+    function pickKnownAccount(nick) {
+      document.getElementById("lobby-nickname").value = nick;
       previewPublicIdByNickname();
     }
 
     function previewPublicIdByNickname() {
-      const nick = document.getElementById("lobby-nickname").value;
-      const pid = resolvePublicIdForNickname(nick);
+      const pid = resolvePublicIdForNickname(document.getElementById("lobby-nickname").value);
       document.getElementById("lobby-id-preview").textContent = pid ? `@${pid}` : "尚未指定";
     }
 
@@ -392,32 +437,32 @@
       const nickname = document.getElementById("lobby-nickname").value.trim();
       const secret = document.getElementById("lobby-secret").value;
       const note = document.getElementById("lobby-note").value.trim();
-
       if (!nickname) return alert("請輸入暱稱。");
 
       if (lobbyTab === "login") {
         if (!secret) return alert("請輸入編輯憑證（密碼）。");
+        const wantsAdmin = document.getElementById("lobby-is-admin").checked;
+        const adminCode = document.getElementById("lobby-admin-code").value.trim();
+        let isAdmin = false;
+        if (wantsAdmin) {
+          if (adminCode !== ADMIN_PASSCODE_DEFAULT) {
+            return alert("管理員口令不正確，無法啟用審核台。");
+          }
+          isAdmin = true;
+        }
         const publicId = resolvePublicIdForNickname(nickname);
         const matched = allPosts.find((p) => p.author_public_id === publicId);
-        authSession = {
-          nickname,
-          publicId,
-          secret,
-          color: matched?.author_color || "#4F6D7A",
-          loggedIn: true
-        };
+        authSession = { nickname, publicId, secret, color: matched?.author_color || "#4F6D7A", loggedIn: true, isAdmin };
         localStorage.setItem(AUTH_KEY, JSON.stringify(authSession));
         saveKnownAccount(authSession);
         renderAuthUI();
         closeLobbyModal();
-        showStatus(`已登入為 ${nickname}（@${publicId}）`);
+        showStatus(isAdmin ? `已以管理員身分登入（${nickname}）` : `已登入為 ${nickname}（@${publicId}）`);
         return;
       }
 
-      // 申請新帳號（允許同裝置/同網路不同暱稱）或 忘記密碼重設
       const reqType = lobbyTab === "register" ? "register" : "reset_password";
-      if (reqType === "register" && !secret) return alert("請先設定想使用的編輯憑證（密碼）。");
-
+      if (reqType === "register" && !secret) return alert("請先設定想使用的編輯憑證。");
       const suggestedId = slugifyId(nickname);
       const reqRecord = {
         id: "req_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
@@ -436,177 +481,176 @@
         const { error } = await sb.from("account_requests").insert(reqRecord);
         if (!error) savedCloud = true;
       }
-
       const localList = JSON.parse(localStorage.getItem(LOCAL_REQ_KEY) || "[]");
       localList.unshift(reqRecord);
       localStorage.setItem(LOCAL_REQ_KEY, JSON.stringify(localList.slice(0, 50)));
 
       await loadAccountRequests();
       closeLobbyModal();
-      showStatus(
-        savedCloud
-          ? `已送出「${reqType === "register" ? "新帳號申請" : "密碼重設"}」（@${suggestedId}），請等待管理員審核。`
-          : `已暫存於本機（若尚未建立 account_requests 資料表，請先執行上方 SQL）。`
-      );
+      showStatus(savedCloud ? `已送出申請（@${suggestedId}），待管理員審核。` : "已暫存於本機。");
     }
 
     function logoutLobby() {
       authSession = null;
       localStorage.removeItem(AUTH_KEY);
       renderAuthUI();
-      showStatus("已登出客廳身分。");
+      showStatus("已登出客廳。");
     }
 
-    // 管理員審核台
-    function openAdminModal() {
+    // 管理員審核台（僅管理員可開）
+    async function openAdminModal() {
+      if (!isAdminLoggedIn()) return;
       document.getElementById("admin-modal").classList.remove("hidden");
-      if (adminUnlocked) renderAdminRequests();
+      await loadAccountRequests();
+      renderAdminRequests();
     }
 
     function closeAdminModal() {
       document.getElementById("admin-modal").classList.add("hidden");
     }
 
-    async function unlockAdminRequests() {
-      const code = document.getElementById("admin-passcode").value.trim();
-      if (code !== ADMIN_PASSCODE_DEFAULT) {
-        alert("管理員口令不正確。");
-        return;
-      }
-      adminUnlocked = true;
-      await loadAccountRequests();
-      renderAdminRequests();
-    }
-
     async function loadAccountRequests() {
       let cloudData = [];
       if (sb) {
-        const { data, error } = await sb
-          .from("account_requests")
-          .select("*")
-          .order("created_at", { ascending: false });
+        const { data, error } = await sb.from("account_requests").select("*").order("created_at", { ascending: false });
         if (!error && Array.isArray(data)) cloudData = data;
       }
       const localData = JSON.parse(localStorage.getItem(LOCAL_REQ_KEY) || "[]");
-      const mergedMap = new Map();
-      [...localData, ...cloudData].forEach((r) => mergedMap.set(r.id, r));
-      accountRequests = Array.from(mergedMap.values()).sort((a, b) =>
-        String(b.created_at).localeCompare(String(a.created_at))
-      );
-
-      const pendingCount = accountRequests.filter((r) => r.status === "pending").length;
-      document.getElementById("pending-count-badge").textContent = String(pendingCount);
-      if (adminUnlocked) renderAdminRequests();
+      const merged = new Map();
+      [...localData, ...cloudData].forEach((r) => merged.set(r.id, r));
+      accountRequests = Array.from(merged.values()).sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+      document.getElementById("pending-count-badge").textContent = String(accountRequests.filter((r) => r.status === "pending").length);
     }
 
     function renderAdminRequests() {
-      const listEl = document.getElementById("admin-requests-list");
-      if (!accountRequests.length) {
-        listEl.innerHTML = `<p class="text-slate-400">目前沒有任何申請紀錄。</p>`;
-        return;
-      }
-
-      listEl.innerHTML = accountRequests.map((r) => {
-        const badge =
-          r.status === "approved" ? "bg-emerald-100 text-emerald-700" :
-          r.status === "rejected" ? "bg-red-100 text-red-700" : "bg-amber-100 text-amber-800";
-        const typeText = r.request_type === "register" ? "新帳號" : "忘記密碼重設";
-
-        return `
-          <div class="border border-slate-200 rounded-xl p-3 space-y-1.5 bg-slate-50/60">
-            <div class="flex items-center justify-between gap-2">
-              <span class="font-semibold text-slate-800">${escapeHtml(r.nickname)} <span class="font-mono text-slate-500">@${escapeHtml(r.suggested_public_id)}</span></span>
-              <span class="px-2 py-0.5 rounded-full text-[11px] font-medium ${badge}">${typeText}・${r.status}</span>
-            </div>
-            <div class="text-[11px] text-slate-500">裝置標記：${escapeHtml(r.device_hint || "-")} ${r.note ? `｜說明：${escapeHtml(r.note)}` : ""}</div>
-            ${r.temp_secret_hint ? `<div class="text-[11px] text-indigo-700 font-mono">核准臨時憑證：${escapeHtml(r.temp_secret_hint)}</div>` : ""}
-            ${r.status === "pending" ? `
-              <div class="flex items-center gap-2 pt-1">
-                <button type="button" onclick="reviewRequest('${escapeHtml(r.id)}', 'approved')" class="px-2.5 py-1 rounded bg-emerald-600 text-white font-medium">核准並發臨時密碼</button>
-                <button type="button" onclick="reviewRequest('${escapeHtml(r.id)}', 'rejected')" class="px-2.5 py-1 rounded bg-slate-200 text-slate-700">駁回</button>
-              </div>
-            ` : ""}
+      const box = document.getElementById("admin-requests-list");
+      if (!accountRequests.length) return (box.innerHTML = `<p class="text-slate-400">目前沒有申請紀錄。</p>`);
+      box.innerHTML = accountRequests.map((r) => `
+        <div class="border border-slate-200 rounded-xl p-3 space-y-1.5 bg-slate-50">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-semibold text-slate-800">${escapeHtml(r.nickname)} <span class="font-mono text-slate-500">@${escapeHtml(r.suggested_public_id)}</span></span>
+            <span class="px-2 py-0.5 rounded-full text-[11px] bg-amber-100 text-amber-800">${r.request_type} · ${r.status}</span>
           </div>
-        `;
-      }).join("");
+          <div class="text-[11px] text-slate-500">裝置：${escapeHtml(r.device_hint || "-")} ${r.note ? `｜${escapeHtml(r.note)}` : ""}</div>
+          ${r.temp_secret_hint ? `<div class="text-[11px] font-mono text-indigo-700">臨時憑證：${escapeHtml(r.temp_secret_hint)}</div>` : ""}
+          ${r.status === "pending" ? `
+            <div class="flex gap-2 pt-1">
+              <button type="button" onclick="reviewRequest('${escapeHtml(r.id)}', 'approved')" class="px-2.5 py-1 rounded bg-emerald-600 text-white font-medium">核准</button>
+              <button type="button" onclick="reviewRequest('${escapeHtml(r.id)}', 'rejected')" class="px-2.5 py-1 rounded bg-slate-200 text-slate-700">駁回</button>
+            </div>
+          ` : ""}
+        </div>
+      `).join("");
     }
 
     async function reviewRequest(reqId, decision) {
-      const tempSecret = decision === "approved"
-        ? "tmp_" + Math.random().toString(36).slice(2, 8)
-        : "";
+      if (!isAdminLoggedIn()) return;
+      const tempSecret = decision === "approved" ? "tmp_" + Math.random().toString(36).slice(2, 8) : "";
       const reviewedAt = new Date().toISOString();
-
       if (sb) {
-        await sb.from("account_requests").update({
-          status: decision,
-          temp_secret_hint: tempSecret,
-          reviewed_at: reviewedAt
-        }).eq("id", reqId);
+        await sb.from("account_requests").update({ status: decision, temp_secret_hint: tempSecret, reviewed_at: reviewedAt }).eq("id", reqId);
       }
-
       const localList = JSON.parse(localStorage.getItem(LOCAL_REQ_KEY) || "[]").map((r) =>
         r.id === reqId ? { ...r, status: decision, temp_secret_hint: tempSecret, reviewed_at: reviewedAt } : r
       );
       localStorage.setItem(LOCAL_REQ_KEY, JSON.stringify(localList));
-
       await loadAccountRequests();
+      renderAdminRequests();
+    }
+
+    // 視圖切換（客廳 / 成員分類主頁）
+    function switchView(view, authorId = null) {
+      currentView = view;
+      selectedAuthorId = authorId;
+      document.getElementById("nav-feed").className = view === "feed"
+        ? "px-4 py-1.5 rounded-lg bg-white text-indigo-600 shadow-xs"
+        : "px-4 py-1.5 rounded-lg text-slate-600 hover:bg-white/60";
+      document.getElementById("nav-authors").className = view === "author"
+        ? "px-4 py-1.5 rounded-lg bg-white text-indigo-600 shadow-xs"
+        : "px-4 py-1.5 rounded-lg text-slate-600 hover:bg-white/60";
+
+      const banner = document.getElementById("profile-banner");
+      if (view === "author" && authorId) {
+        const posts = allPosts.filter((p) => p.author_public_id === authorId && p.status !== "deleted");
+        const sample = posts[0];
+        const name = sample?.author_nickname || authorId;
+        const color = sample?.author_color || "#4F6D7A";
+        banner.classList.remove("hidden");
+        document.getElementById("profile-banner-avatar").textContent = name.slice(0, 1).toUpperCase();
+        document.getElementById("profile-banner-avatar").style.backgroundColor = color;
+        document.getElementById("profile-banner-name").textContent = name;
+        document.getElementById("profile-banner-meta").textContent = `@${authorId} · ${posts.length} 篇貼文`;
+      } else {
+        banner.classList.add("hidden");
+      }
+      renderPosts();
+    }
+
+    function openAuthorsDirectory() {
+      const first = allPosts[0]?.author_public_id || authSession?.publicId;
+      if (first) switchView("author", first);
+    }
+
+    function renderSidebarAuthors() {
+      const box = document.getElementById("sidebar-authors");
+      const map = new Map();
+      allPosts.filter((p) => p.status !== "deleted").forEach((p) => {
+        const id = p.author_public_id || "unknown";
+        if (!map.has(id)) map.set(id, { id, nickname: p.author_nickname || "匿名", color: p.author_color || "#4F6D7A", count: 0 });
+        map.get(id).count += 1;
+      });
+      const list = Array.from(map.values());
+      if (!list.length) return (box.innerHTML = `<p class="text-xs text-slate-400">尚無成員貼文</p>`);
+      box.innerHTML = list.map((a) => {
+        const active = currentView === "author" && selectedAuthorId === a.id;
+        return `
+          <button type="button" onclick="switchView('author', '${escapeHtml(a.id)}')"
+            class="w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-left text-xs transition ${active ? "bg-indigo-50 text-indigo-700 font-semibold" : "hover:bg-slate-100 text-slate-700"}">
+            <span class="flex items-center gap-2 truncate">
+              <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${escapeHtml(a.color)}"></span>
+              <span class="truncate">${escapeHtml(a.nickname)}</span>
+            </span>
+            <span class="text-[11px] text-slate-400">${a.count}</span>
+          </button>
+        `;
+      }).join("");
     }
 
     async function sha256Hex(text) {
-      const data = new TextEncoder().encode(text);
-      const hashBuffer = await crypto.subtle.digest("SHA-256", data);
-      return Array.from(new Uint8Array(hashBuffer))
-        .map((b) => b.toString(16).padStart(2, "0"))
-        .join("");
+      const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+      return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
     }
 
     function escapeHtml(str) {
-      return String(str || "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#39;");
+      return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
     }
 
     function setSyncBadge(online, text) {
-      if (online) {
-        syncBadge.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800";
-        syncBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span>${text}`;
-      } else {
-        syncBadge.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-800";
-        syncBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500"></span>${text}`;
-      }
+      document.getElementById("sync-dot").className = online ? "w-2 h-2 rounded-full bg-emerald-500" : "w-2 h-2 rounded-full bg-amber-400";
+      document.getElementById("sync-text").textContent = text;
     }
 
     function showStatus(msg, isError = false) {
       statusMsg.textContent = msg;
-      statusMsg.className = isError ? "text-xs text-red-600 font-medium" : "text-xs text-emerald-600 font-medium";
+      statusMsg.className = isError ? "text-xs text-red-600 font-medium truncate" : "text-xs text-emerald-600 font-medium truncate";
     }
 
     async function loadPosts() {
       const container = document.getElementById("posts-container");
       if (!sb) {
-        setSyncBadge(false, "尚未填入金鑰");
-        container.innerHTML = `<div class="bg-amber-50 border border-amber-200 rounded-xl p-4 text-sm text-amber-800">請先在 <code>index.html</code> 填入 <code>SUPABASE_ANON_KEY</code>。</div>`;
+        setSyncBadge(false, "未填金鑰");
+        container.innerHTML = `<div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 text-sm text-amber-800">請先在 <code>index.html</code> 填入 <code>SUPABASE_ANON_KEY</code>。</div>`;
         return;
       }
-
-      const { data, error } = await sb
-        .from("posts")
-        .select("*")
-        .neq("status", "deleted")
-        .order("created_at", { ascending: false });
-
+      const { data, error } = await sb.from("posts").select("*").neq("status", "deleted").order("created_at", { ascending: false });
       if (error) {
-        setSyncBadge(false, "讀取失敗");
+        setSyncBadge(false, "連線異常");
         container.innerHTML = `<p class="text-sm text-red-600">載入錯誤：${escapeHtml(error.message)}</p>`;
         return;
       }
-
       allPosts = data || [];
-      setSyncBadge(true, "Supabase 雲端同步");
+      setSyncBadge(true, "即時同步中");
+      renderSidebarAuthors();
       renderPosts();
     }
 
@@ -615,77 +659,62 @@
       document.querySelectorAll(".filter-btn").forEach((btn) => {
         const active = btn.dataset.filter === filter;
         btn.className = active
-          ? "filter-btn px-3 py-1.5 rounded-md font-medium bg-indigo-600 text-white"
-          : "filter-btn px-3 py-1.5 rounded-md font-medium text-slate-600 hover:bg-slate-100";
+          ? "filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-indigo-600 text-white"
+          : "filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white text-slate-600 hover:bg-slate-100";
       });
       renderPosts();
     }
 
     function renderPosts() {
       const container = document.getElementById("posts-container");
-      const filtered = allPosts.filter((p) => p.status === currentFilter);
+      let list = allPosts.filter((p) => p.status === currentFilter);
+      if (currentView === "author" && selectedAuthorId) {
+        list = list.filter((p) => p.author_public_id === selectedAuthorId);
+      }
+      // 確保由新到舊排序
+      list = [...list].sort((a, b) => String(b.created_at || "").localeCompare(String(a.created_at || "")));
 
-      if (filtered.length === 0) {
-        container.innerHTML = `<p class="text-center text-sm text-slate-400 py-8">目前沒有符合條件的貼文。</p>`;
+      if (!list.length) {
+        container.innerHTML = `<div class="bg-white rounded-2xl border border-slate-200/80 p-8 text-center text-sm text-slate-400">目前沒有符合條件的動態。</div>`;
         return;
       }
 
       const postMap = new Map(allPosts.map((p) => [p.id, p]));
-
-      container.innerHTML = filtered.map((post) => {
-        const typeLabel =
-          post.post_type === "remix" ? "改編續寫" :
-          post.post_type === "note" ? "短動態" : "原創長文";
-        const typeBadgeColor =
-          post.post_type === "remix" ? "bg-purple-100 text-purple-700" :
-          post.post_type === "note" ? "bg-sky-100 text-sky-700" : "bg-slate-100 text-slate-700";
-
-        const parentPost = post.parent_id ? postMap.get(post.parent_id) : null;
-        const parentHtml = post.parent_id
-          ? `<div class="text-xs text-purple-700 bg-purple-50 border border-purple-100 rounded-md px-2.5 py-1 mb-2 inline-block">
-               ↳ 改編自：${parentPost ? escapeHtml(parentPost.title || parentPost.author_nickname + " 的貼文") : escapeHtml(post.parent_id)}
-             </div>`
-          : "";
-
+      container.innerHTML = list.map((post) => {
         const rawContent = post.content || "";
-        const isLongPost = rawContent.length > 180;
-        const collapsedClass = isLongPost ? "post-content-collapsed" : "";
-
-        const createdAtStr = post.created_at
-          ? new Date(post.created_at).toLocaleString("zh-TW", { hour12: false })
-          : "";
+        const isLong = rawContent.length > 180;
+        const parent = post.parent_id ? postMap.get(post.parent_id) : null;
+        const badgeText = post.post_type === "remix" ? "改編續寫" : post.post_type === "note" ? "短動態" : "原創長文";
+        const avatarColor = post.author_color || "#4F6D7A";
+        const nick = post.author_nickname || "匿名";
 
         return `
-          <article id="card-${escapeHtml(post.id)}" class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
-            <div class="flex items-start justify-between gap-2 mb-2">
-              <div class="flex items-center gap-2 flex-wrap">
-                <span class="w-2.5 h-2.5 rounded-full" style="background-color: ${escapeHtml(post.author_color || "#4F6D7A")}"></span>
-                <span class="text-sm font-semibold text-slate-800">${escapeHtml(post.author_nickname || "匿名")}</span>
-                <span class="text-xs text-slate-400 font-mono">@${escapeHtml(post.author_public_id || "")}</span>
-                <span class="text-xs px-2 py-0.5 rounded-full font-medium ${typeBadgeColor}">${typeLabel}</span>
-              </div>
-              <span class="text-xs text-slate-400 shrink-0">${createdAtStr}</span>
+          <article id="card-${escapeHtml(post.id)}" class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-xs space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <button type="button" onclick="switchView('author', '${escapeHtml(post.author_public_id || "")}')"
+                class="flex items-center gap-2.5 text-left group">
+                <div class="w-9 h-9 rounded-full text-white text-sm font-bold flex items-center justify-center shrink-0" style="background:${escapeHtml(avatarColor)}">
+                  ${escapeHtml(nick.slice(0, 1).toUpperCase())}
+                </div>
+                <div>
+                  <div class="text-sm font-bold text-slate-900 group-hover:text-indigo-600 group-hover:underline">${escapeHtml(nick)}</div>
+                  <div class="text-[11px] text-slate-400 font-mono">@${escapeHtml(post.author_public_id || "")} · ${post.created_at ? new Date(post.created_at).toLocaleString("zh-TW", { hour12: false }) : ""}</div>
+                </div>
+              </button>
+              <span class="text-[11px] px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 font-medium">${badgeText}</span>
             </div>
 
-            ${parentHtml}
-            ${post.title ? `<h3 class="text-base font-bold text-slate-900 mb-2">${escapeHtml(post.title)}</h3>` : ""}
+            ${parent ? `<div class="text-xs text-purple-700 bg-purple-50 rounded-lg px-2.5 py-1 inline-block">↳ 改編自：${escapeHtml(parent.title || parent.author_nickname + " 的貼文")}</div>` : ""}
+            ${post.title ? `<h3 class="text-base font-bold text-slate-900">${escapeHtml(post.title)}</h3>` : ""}
 
-            <div id="content-${escapeHtml(post.id)}" class="text-sm text-slate-700 leading-relaxed whitespace-pre-wrap break-words ${collapsedClass}">${escapeHtml(rawContent)}</div>
+            <div id="content-${escapeHtml(post.id)}" class="text-sm text-slate-700 leading-relaxed whitespace-pre-wrap break-words ${isLong ? "post-content-collapsed" : ""}">${escapeHtml(rawContent)}</div>
+            ${isLong ? `<button type="button" onclick="togglePostExpand('${escapeHtml(post.id)}', this)" class="text-xs font-semibold text-indigo-600 hover:underline">展開全文 ▾</button>` : ""}
 
-            ${isLongPost ? `
-              <button type="button" class="mt-2 text-xs font-semibold text-indigo-600 hover:text-indigo-800 hover:underline"
-                onclick="togglePostExpand('${escapeHtml(post.id)}', this)">展開全文 ▾</button>
-            ` : ""}
-
-            <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+            <div class="pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
               <span>${rawContent.length.toLocaleString()} 字</span>
               <div class="flex items-center gap-3">
-                ${post.status === "active"
-                  ? `<button type="button" onclick="startRemix('${escapeHtml(post.id)}', '${escapeHtml((post.title || post.author_nickname + " 的貼文").replace(/'/g, ""))}')" class="hover:text-indigo-600 font-medium">改編續寫</button>`
-                  : ""}
-                <button type="button" onclick="manageArchive('${escapeHtml(post.id)}', '${post.status === "active" ? "archive" : "restore"}')" class="hover:text-amber-600">
-                  ${post.status === "active" ? "歸檔" : "取消歸檔"}
-                </button>
+                ${post.status === "active" ? `<button type="button" onclick="startRemix('${escapeHtml(post.id)}', '${escapeHtml((post.title || nick + " 的貼文").replace(/'/g, ""))}')" class="hover:text-indigo-600 font-medium">改編</button>` : ""}
+                <button type="button" onclick="manageArchive('${escapeHtml(post.id)}', '${post.status === "active" ? "archive" : "restore"}')" class="hover:text-amber-600">${post.status === "active" ? "歸檔" : "還原"}</button>
                 <button type="button" onclick="manageArchive('${escapeHtml(post.id)}', 'delete')" class="hover:text-red-600">刪除</button>
               </div>
             </div>
@@ -697,18 +726,15 @@
     function togglePostExpand(postId, btn) {
       const el = document.getElementById(`content-${postId}`);
       if (!el) return;
-      const isCollapsed = el.classList.toggle("post-content-collapsed");
-      btn.textContent = isCollapsed ? "展開全文 ▾" : "收合內文 ▴";
-      if (isCollapsed) {
-        const card = document.getElementById(`card-${postId}`);
-        if (card) card.scrollIntoView({ behavior: "smooth", block: "nearest" });
-      }
+      const collapsed = el.classList.toggle("post-content-collapsed");
+      btn.textContent = collapsed ? "展開全文 ▾" : "收合內文 ▴";
+      if (collapsed) document.getElementById(`card-${postId}`)?.scrollIntoView({ behavior: "smooth", block: "nearest" });
     }
 
-    function startRemix(parentId, parentTitle) {
+    function startRemix(parentId, title) {
       remixParentId = parentId;
       document.getElementById("post-type").value = "remix";
-      document.getElementById("remix-banner-text").textContent = `正在改編：${parentTitle}`;
+      document.getElementById("remix-banner-text").textContent = `正在改編：${title}`;
       document.getElementById("remix-banner").classList.remove("hidden");
       contentInput.focus();
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -721,25 +747,22 @@
 
     async function publishPost() {
       if (!sb) return showStatus("尚未設定 Supabase 金鑰", true);
-      if (!authSession || !authSession.loggedIn || !authSession.secret) {
+      if (!authSession?.loggedIn || !authSession?.secret) {
         openLobbyModal("login");
-        return showStatus("請先在登入大廳輸入暱稱與編輯憑證。", true);
+        return showStatus("請先在登入大廳登入。", true);
       }
-
       const content = contentInput.value.trim();
       const title = document.getElementById("post-title").value.trim();
       const postType = document.getElementById("post-type").value;
       if (!content) return showStatus("內文不能是空白的喔。", true);
-      if (content.length > 30000) return showStatus("超過單篇 30,000 字上限。", true);
+      if (content.length > 30000) return showStatus("超過 30,000 字上限。", true);
 
       const btn = document.getElementById("publish-btn");
       btn.disabled = true;
       showStatus("正在發布…");
-
       try {
         const secretHash = await sha256Hex(authSession.secret);
         const postId = "p_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
-
         const { error } = await sb.rpc("publish_post_with_quota", {
           p_id: postId,
           p_author_public_id: authSession.publicId,
@@ -753,19 +776,17 @@
           p_external_url: "",
           p_parent_id: remixParentId
         });
-
-        if (error) {
-          showStatus(`發布失敗：${error.message}`, true);
-        } else {
+        if (error) showStatus(`發布失敗：${error.message}`, true);
+        else {
           document.getElementById("post-title").value = "";
           contentInput.value = "";
           charCounter.textContent = "0 / 30,000 字";
           cancelRemix();
-          showStatus("發布成功！");
+          showStatus("已發布到客廳！");
           await loadPosts();
         }
       } catch (err) {
-        showStatus(`發生錯誤：${err.message}`, true);
+        showStatus(`錯誤：${err.message}`, true);
       } finally {
         btn.disabled = false;
       }
@@ -773,12 +794,8 @@
 
     async function manageArchive(postId, action) {
       if (!sb) return;
-      if (!authSession || !authSession.loggedIn || !authSession.secret) {
-        openLobbyModal("login");
-        return;
-      }
+      if (!authSession?.loggedIn || !authSession?.secret) return openLobbyModal("login");
       if (action === "delete" && !confirm("確定要刪除這篇貼文嗎？")) return;
-
       const secretHash = await sha256Hex(authSession.secret);
       const { error } = await sb.rpc("manage_post_archive", {
         p_post_id: postId,
@@ -788,12 +805,8 @@
         p_summary: "",
         p_external_url: ""
       });
-
-      if (error) {
-        alert(`操作失敗：${error.message}`);
-      } else {
-        await loadPosts();
-      }
+      if (error) alert(`操作失敗：${error.message}`);
+      else await loadPosts();
     }
 
     function subscribeRealtime() {
