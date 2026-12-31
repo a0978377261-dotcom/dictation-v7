@@ -571,7 +571,6 @@
       renderAdminRequests();
     }
 
-    // 找出最頂層原始文章 ID
     function findRootPostId(startId) {
       const map = new Map(allPosts.map((p) => [p.id, p]));
       const visited = new Set();
@@ -585,7 +584,6 @@
       return curr;
     }
 
-    // 收集某根文章底下的所有引用／改編文章（含多層）
     function collectDescendants(rootId) {
       const childrenMap = new Map();
       allPosts.filter((p) => p.status !== "deleted" && p.parent_id).forEach((p) => {
@@ -920,20 +918,18 @@
       btn.disabled = true;
       showStatus("正在發布…");
       try {
-        const secretHash = await sha256Hex(authSession.secret);
+        const tokenHash = await sha256Hex(authSession.secret);
         const postId = "p_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
         const { error } = await sb.rpc("publish_post_with_quota", {
           p_id: postId,
           p_author_public_id: authSession.publicId,
-          p_token_hash: secretHash,
+          p_token_hash: tokenHash,
           p_author_nickname: authSession.nickname,
           p_author_color: authSession.color || "#4F6D7A",
           p_post_type: postType,
           p_title: title,
           p_content: content,
-          p_summary: content.slice(0, 120),
-          p_external_url: "",
-          p_parent_id: remixParentId
+          p_parent_id: remixParentId || ""
         });
         if (error) showStatus(`發布失敗：${error.message}`, true);
         else {
