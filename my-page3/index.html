@@ -948,7 +948,7 @@
           p_post_type: postType,
           p_title: title,
           p_content: content,
-          p_parent_id: remixParentId || ""
+          p_parent_id: postType === "remix" ? (remixParentId || null) : null
         });
         if (error) showStatus(`發布失敗：${error.message}`, true);
         else {
