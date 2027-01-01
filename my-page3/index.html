@@ -400,6 +400,9 @@
       renderAuthUI();
 
       contentInput.addEventListener("input", () => {
+        document.getElementById("post-type").addEventListener("change", (e) => {
+  if (e.target.value !== "remix") cancelRemix();
+});
         const len = contentInput.value.length;
         charCounter.textContent = `${len.toLocaleString()} / 30,000 字`;
         charCounter.className = len > 30000 ? "text-xs text-red-600 font-semibold" : "text-xs text-slate-400";
