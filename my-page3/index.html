@@ -974,8 +974,8 @@
       const { error } = await sb.rpc("manage_post_archive", {
         p_post_id: postId,
         p_author_public_id: ensureValidPublicId(authSession.publicId, authSession.nickname),
-        p_token_hash: secretHash,
-        p_mode: action,
+        p_secret_hash: secretHash,
+        p_action: action,
         p_summary: "",
         p_external_url: ""
       });
