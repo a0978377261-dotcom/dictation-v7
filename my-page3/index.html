@@ -329,13 +329,21 @@
       return hint;
     }
 
+    // 確保長度 >= 6，符合資料庫 publish_post_with_quota 的 length(trim(...)) >= 6 限制
     function slugifyId(nickname) {
       const clean = String(nickname || "")
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, "_")
         .replace(/^_+|_+$/g, "");
-      const suffix = Math.random().toString(36).slice(2, 5);
-      return clean ? `u_${clean.slice(0, 10)}_${suffix}` : `u_${suffix}`;
+      const suffix = Math.random().toString(36).slice(2, 7);
+      const base = clean ? `u_${clean.slice(0, 10)}_${suffix}` : `u_${suffix}`;
+      return base.length >= 6 ? base : `u_mem_${suffix.padEnd(4, "x")}`;
+    }
+
+    function ensureValidPublicId(id, nickname) {
+      const trimmed = String(id || "").trim();
+      if (trimmed.length >= 6) return trimmed;
+      return slugifyId(nickname || trimmed || "member");
     }
 
     function getKnownAccounts() {
@@ -351,11 +359,11 @@
     function resolvePublicIdForNickname(nickname) {
       const trimmed = (nickname || "").trim();
       if (!trimmed) return "";
-      const matchedPost = allPosts.find((p) => (p.author_nickname || "").trim() === trimmed && p.author_public_id);
+      const matchedPost = allPosts.find((p) => (p.author_nickname || "").trim() === trimmed && (p.author_public_id || "").trim().length >= 6);
       if (matchedPost) return matchedPost.author_public_id;
-      const known = getKnownAccounts().find((a) => a.nickname === trimmed);
+      const known = getKnownAccounts().find((a) => a.nickname === trimmed && (a.publicId || "").trim().length >= 6);
       if (known?.publicId) return known.publicId;
-      if (authSession && authSession.nickname === trimmed && authSession.publicId) return authSession.publicId;
+      if (authSession && authSession.nickname === trimmed && (authSession.publicId || "").trim().length >= 6) return authSession.publicId;
       return slugifyId(trimmed);
     }
 
@@ -381,7 +389,13 @@
     function initAuthorProfile() {
       try {
         const raw = localStorage.getItem(AUTH_KEY);
-        if (raw) authSession = JSON.parse(raw);
+        if (raw) {
+          authSession = JSON.parse(raw);
+          if (authSession?.loggedIn) {
+            authSession.publicId = ensureValidPublicId(authSession.publicId, authSession.nickname);
+            localStorage.setItem(AUTH_KEY, JSON.stringify(authSession));
+          }
+        }
       } catch (_) { authSession = null; }
       renderAuthUI();
 
@@ -464,7 +478,7 @@
           if (adminCode !== ADMIN_PASSCODE_DEFAULT) return alert("管理員口令不正確，無法啟用審核台。");
           isAdmin = true;
         }
-        const publicId = resolvePublicIdForNickname(nickname);
+        const publicId = ensureValidPublicId(resolvePublicIdForNickname(nickname), nickname);
         const matched = allPosts.find((p) => p.author_public_id === publicId);
         authSession = { nickname, publicId, secret, color: matched?.author_color || "#4F6D7A", loggedIn: true, isAdmin };
         localStorage.setItem(AUTH_KEY, JSON.stringify(authSession));
@@ -914,6 +928,11 @@
       if (!content) return showStatus("內文不能是空白的喔。", true);
       if (content.length > 30000) return showStatus("超過 30,000 字上限。", true);
 
+      const authorPublicId = ensureValidPublicId(authSession.publicId, authSession.nickname);
+      authSession.publicId = authorPublicId;
+      localStorage.setItem(AUTH_KEY, JSON.stringify(authSession));
+      renderAuthUI();
+
       const btn = document.getElementById("publish-btn");
       btn.disabled = true;
       showStatus("正在發布…");
@@ -922,7 +941,7 @@
         const postId = "p_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
         const { error } = await sb.rpc("publish_post_with_quota", {
           p_id: postId,
-          p_author_public_id: authSession.publicId,
+          p_author_public_id: authorPublicId,
           p_token_hash: tokenHash,
           p_author_nickname: authSession.nickname,
           p_author_color: authSession.color || "#4F6D7A",
@@ -954,7 +973,7 @@
       const secretHash = await sha256Hex(authSession.secret);
       const { error } = await sb.rpc("manage_post_archive", {
         p_post_id: postId,
-        p_author_public_id: authSession.publicId,
+        p_author_public_id: ensureValidPublicId(authSession.publicId, authSession.nickname),
         p_secret_hash: secretHash,
         p_action: action,
         p_summary: "",
